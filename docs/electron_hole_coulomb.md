@@ -236,22 +236,23 @@ extension of the reporting schema before source-verified restoration.
 ## U7 release preparation
 
 The [v1.12 checklist](v1_12_release_checklist.md) defines an additive release
-target with two new module-qualified APIs and four exports. Preparation keeps
-the published 1.11.0 identity. Source hashes retain the full published package;
+target with two new module-qualified APIs and four exports. Preparation kept
+the published 1.11.0 identity; the published release identity is 1.12.0. Source hashes retain the full published package;
 installed wheel and sdist checks exercise U6 reconstruction and negative outcomes.
 Optical integration and experimental qualification remain outside this release scope.
 
 
-## Final v1.12.0 candidate (2026-11-27)
+## Published v1.12.0 - Phase U7 complete
 
 Preparation commit `e24cb9b8e745f8b85329e86a932ca4d33a43c53b` passed
 [CI](https://github.com/ocojocaru/NCMemSim/actions/runs/45841636883) and
 [Documentation](https://github.com/ocojocaru/NCMemSim/actions/runs/45841671830).
-The candidate adds two module-qualified APIs with four exports for isolated
+The published release adds two module-qualified APIs with four exports for isolated
 direct Coulomb evaluation and source-verified reports. Only the reviewed package
 version literal changes in the 154 retained published modules. The
-[release checklist](v1_12_release_checklist.md) keeps candidate publication gates
-pending. Latest published stable remains v1.11.0. Qualified optical integration,
+[release checklist](v1_12_release_checklist.md) records successful candidate,
+PR, main and tag gates. Latest published stable is v1.12.0, dated 2026-12-04.
+Version DOI: [10.5281/zenodo.24834624](https://doi.org/10.5281/zenodo.24834624). Qualified optical integration,
 complete pair convergence and experimental device qualification remain deferred.
 The stored-charge sign and occupancy normalization require a separate review
 before physical-voltage comparisons; the isolated Coulomb evaluator is unaffected.

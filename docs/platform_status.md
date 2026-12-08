@@ -1,19 +1,19 @@
-# Platform status - NCMemSim v1.11.0
+# Platform status - NCMemSim v1.12.0
 
 Documentation consolidated on 2026-11-05 against published v1.10.0 and metadata
 closure commit `46ec695aba82978e1bb115bb5647f7fed69f0898`.
-Latest stable: **1.11.0**, published 2026-11-16. Phase T7 is complete.
-[GitHub release](https://github.com/ocojocaru/NCMemSim/releases/tag/v1.11.0)
+Latest stable: **1.12.0**, published 2026-12-04. Phase U7 is complete.
+[GitHub release](https://github.com/ocojocaru/NCMemSim/releases/tag/v1.12.0)
 contains wheel and sdist. Version DOI:
-[10.5281/zenodo.24273310](https://doi.org/10.5281/zenodo.24273310).
+[10.5281/zenodo.24834624](https://doi.org/10.5281/zenodo.24834624).
 [Concept DOI](https://doi.org/10.5281/zenodo.23078330) remains separate.
-Main CI 43410045044 and Documentation 43410044878 passed on the v1.11.0 merge commit.
-The immutable release tag points to `ba1b9ea9563f3786fb4af96215606b103a2925a2`;
+Main CI 47313941075 and Documentation 47313941114 passed on the v1.12.0 merge commit.
+The immutable release tag points to `7276ea5554f743f65cce8e52b6acb8a7b79d5588`;
 later metadata/documentation commits do not move that tag or replace its assets.
 
 ## Implemented capabilities and boundaries
 
-| Area | Available in v1.10.0 | Interpretation and limits |
+| Area | Retained v1.10.0 baseline | Interpretation and limits |
 |---|---|---|
 | Device/state/electrostatics | Explicit multilayer geometry, one to three FG reference families, independent state, compact electrostatics and local fields | Compact one-dimensional modelling; no full TCAD or self-consistent quantum transport |
 | Programming/retention | Electrical, optical and electro-optical kinetics, pulse/read protocols and coupled retention | Parameter-sensitive simulated response; no universal lifetime or endurance prediction |
@@ -62,16 +62,17 @@ for isolated finite-barrier ground states. v1.11.0 includes these extensions. Ve
 See the [release checklist](v1_11_release_checklist.md).
 
 
-## Final v1.12.0 candidate (2026-11-27)
+## Published v1.12.0 - Phase U7 complete
 
 Preparation commit `e24cb9b8e745f8b85329e86a932ca4d33a43c53b` passed
 [CI](https://github.com/ocojocaru/NCMemSim/actions/runs/45841636883) and
 [Documentation](https://github.com/ocojocaru/NCMemSim/actions/runs/45841671830).
-The candidate adds two module-qualified APIs with four exports for isolated
+The published release adds two module-qualified APIs with four exports for isolated
 direct Coulomb evaluation and source-verified reports. Only the reviewed package
 version literal changes in the 154 retained published modules. The
-[release checklist](v1_12_release_checklist.md) keeps candidate publication gates
-pending. Latest published stable remains v1.11.0. Qualified optical integration,
+[release checklist](v1_12_release_checklist.md) records successful candidate,
+PR, main and tag gates. Latest published stable is v1.12.0, dated 2026-12-04.
+Version DOI: [10.5281/zenodo.24834624](https://doi.org/10.5281/zenodo.24834624). Qualified optical integration,
 complete pair convergence and experimental device qualification remain deferred.
 The stored-charge sign and occupancy normalization require a separate review
 before physical-voltage comparisons; the isolated Coulomb evaluator is unaffected.

@@ -4,7 +4,11 @@ All notable changes to NCMemSim are documented in this file.
 
 ## Unreleased
 
-## 1.12.0 - 2026-11-27 (unpublished candidate)
+## 1.12.0 - 2026-12-04
+
+Phase U7 is complete. Published after successful candidate, PR, main and tag
+checks, with wheel and source distribution assets. Version DOI
+[10.5281/zenodo.24834624](https://doi.org/10.5281/zenodo.24834624).
 
 Phase U adds isolated direct Coulomb diagnostics and reproducible reports.
 Optical applicability, experimental qualification and the legacy charge convention

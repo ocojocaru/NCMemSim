@@ -1,6 +1,6 @@
 # Copyright 2026 Ovidiu Cojocaru
 # SPDX-License-Identifier: Apache-2.0
-"""Candidate citation, reviewed version-only change and historical snapshot tests."""
+"""Published citation, reviewed version-only change and historical snapshot tests."""
 import hashlib
 import shutil
 import subprocess
@@ -12,10 +12,10 @@ from scripts.validate_v1_12_release_identity import ROOT, validate, validate_ide
 from scripts.validate_v1_12_preparation import validate_sources
 
 
-def test_candidate_and_retained_sources():
+def test_published_identity_and_retained_sources():
     result = validate(ROOT)
     assert result['package_version'] == '1.12.0'
-    assert not result['release_published'] and result['version_specific_doi'] is None
+    assert result['release_published'] and result['version_specific_doi'] == '10.5281/zenodo.24834624'
     assert result['api']['additive_exports'] == 4
 
 
@@ -32,14 +32,15 @@ def candidate_copy(tmp_path):
 @pytest.mark.parametrize('name,old,new', [
     ('ncmemsim/_version.py', '1.12.0', '1.11.0'),
     ('CITATION.cff', 'version: 1.12.0', 'version: 1.11.0'),
-    ('CITATION.cff', 'date-released: 2026-11-27', 'date-released: 2026-11-16'),
+    ('CITATION.cff', 'date-released: 2026-12-04', 'date-released: 2026-11-27'),
     ('CITATION.cff', 'license: Apache-2.0', 'license: MIT'),
-    ('README.md', '**Final v1.12.0 candidate:**', 'stale'),
-    ('docs/index.md', '**Final v1.12.0 candidate:**', 'stale'),
-    ('CHANGELOG.md', '## 1.12.0 - 2026-11-27 (unpublished candidate)', 'stale'),
-    ('docs/v1_12_release_checklist.md', 'Candidate identity: `1.12.0`', 'stale'),
+    ('CITATION.cff', 'doi: 10.5281/zenodo.24834624', 'doi: 10.5281/zenodo.24273310'),
+    ('README.md', '**Published v1.12.0 status:**', 'stale'),
+    ('docs/index.md', '**Published v1.12.0 status:**', 'stale'),
+    ('CHANGELOG.md', '## 1.12.0 - 2026-12-04', 'stale'),
+    ('docs/v1_12_release_checklist.md', 'Published identity: `1.12.0`', 'stale'),
 ])
-def test_partial_candidate_rejected(candidate_copy, name, old, new):
+def test_partial_published_identity_rejected(candidate_copy, name, old, new):
     path = candidate_copy / name
     source = path.read_text(encoding='utf-8')
     assert old in source
@@ -50,7 +51,7 @@ def test_partial_candidate_rejected(candidate_copy, name, old, new):
 
 @pytest.mark.parametrize('line', [
     'doi: 10.5281/zenodo.24273310', 'doi: 10.5281/zenodo.23078330',
-    'doi: 10.0000/unassigned', 'version: 1.12.0', 'date-released: 2026-11-27',
+    'doi: 10.0000/unassigned', 'version: 1.12.0', 'date-released: 2026-12-04',
 ])
 def test_stale_or_duplicate_citation_rejected(candidate_copy, line):
     path = candidate_copy / 'CITATION.cff'

@@ -2,11 +2,14 @@
 
 > **Release context:** Included in published NCMemSim v1.10.0. See [current platform status](platform_status.md) for implemented extensions and limits. Earlier phase/version statements identify their original checkpoint or retained default path.
 
-## Unpublished v1.12.0 candidate citation
+## Published v1.12.0 citation
 
-The current CITATION.cff declares candidate version 1.12.0, dated 2026-11-27,
-with the separate Concept DOI only. A version-specific DOI is pending publication.
-This date identifies the candidate metadata and is not a publication claim.
+CITATION.cff records version 1.12.0, published 2026-12-04, with version DOI
+[10.5281/zenodo.24834624](https://doi.org/10.5281/zenodo.24834624) and the separate Concept DOI.
+Zenodo record 24834624 confirms version v1.12.0, publication date 2026-12-04,
+Concept DOI 10.5281/zenodo.23078330 and the GitHub v1.12.0 tag link.
+Verified against the public Zenodo API on 2026-12-08. The annotated tag and its
+published artifacts retain their original identities.
 
 ## Published v1.11.0 citation
 
