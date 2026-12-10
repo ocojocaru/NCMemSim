@@ -1,5 +1,10 @@
 # Archive schema compatibility preparation
 
+> **Current development override:** Charge-dependent execution evidence requires
+> `signed-electrons-v1` in `1.13.0.dev0`. Restore earlier charge-dependent archives
+> with their recorded software version. Pure data/optical/statistical archives
+> retain their own checks. See [charge convention and migration](signed_charge_convention.md).
+
 > **Historical evidence/contract:** Version-specific counts, decisions and gates below retain their original scope. They do not describe outstanding v1.10 release work. See [current platform status](platform_status.md).
 
 This review uses the published v0.14.0 archives as fixtures and defines the

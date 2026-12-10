@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, fields
 import json
 import platform
 import numpy as np
+from ..constants import _CHARGE_CONVENTION_ID, _require_charge_convention
 
 from ..device import Device
 from ..layers import Layer, FloatingGateLayer
@@ -262,7 +263,7 @@ def _expected_context(baseline, bindings, values):
 
 def _runtime():
     return {'python': platform.python_version(), 'python_implementation': platform.python_implementation(),
-            'numpy': np.__version__, 'ncmemsim': __version__}
+            'numpy': np.__version__, 'ncmemsim': __version__, 'charge_convention': _CHARGE_CONVENTION_ID}
 
 
 @dataclass(frozen=True)
@@ -298,7 +299,8 @@ class AppliedWorkflowEvidence:
             if _json_snapshot(expected) != _json_snapshot(raw['applied_context']):
                 raise ValueError('context contains undeclared application changes')
             _restore_protocol(raw['operating'])
-            if set(raw['runtime']) != {'python', 'python_implementation', 'numpy', 'ncmemsim'}:
+            _require_charge_convention(raw['runtime'])
+            if set(raw['runtime']) != {'python', 'python_implementation', 'numpy', 'ncmemsim', 'charge_convention'}:
                 raise ValueError('runtime provenance required')
             for key, value in raw['runtime'].items():
                 _label(value, key)

@@ -52,21 +52,19 @@ def test_actual_source_and_package_inventory():
  assert 'recursive-include tests/fixtures/archives *.json' in (ROOT/'MANIFEST.in').read_text(encoding='utf-8')
  compile(PROBE,'installed-probe','exec')
 
-def test_isolation_and_frozen_probe_wiring():
+def test_isolation_and_current_probe_wiring():
  import ast
- from scripts import validate_dtco_distribution as validator
+ from scripts import validate_signed_charge_distribution as validator
  tree=ast.parse(Path(validator.__file__).read_text(encoding='utf-8'))
  main=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='main')
- calls=[n for n in ast.walk(main) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='run']
+ calls=[n for n in ast.walk(main) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='run']
  assert any(any(isinstance(a,ast.Constant) and a.value=='-I' for a in call.args) for call in calls)
- # Execute the actual frozen-reader portion of the installed probe without building.
- import shutil,subprocess,sys
- from tempfile import TemporaryDirectory
- with TemporaryDirectory(dir=ROOT.parent) as temporary:
-  work=Path(temporary);shutil.copytree(ROOT/'tests/fixtures/archives/v0_14_0',work/'archive_fixtures')
-  snippet=PROBE.split('# Frozen published-code archives must be readable by the installed package.')[1].split('print("Installed DTCO reference,')[0]
-  prelude='import json\nfrom pathlib import Path\nfrom ncmemsim.dtco import DTCOReport,RobustDTCOReport\nfrom ncmemsim.workflows import DatasetEvidence,WorkflowEvidence,AppliedWorkflowEvidence,WorkflowReport\nwork=Path('+repr(str(work))+')\n'
-  subprocess.run([sys.executable,'-c',prelude+snippet],cwd=ROOT,check=True)
+ compile(validator.PROBE,'current-installed-probe','exec')
+ assert "_runtime()['charge_convention']=='signed-electrons-v1'" in validator.PROBE
+ assert 'is_relative_to(environment)' in validator.PROBE
+ assert 'load_multilevel_report_bundle(left).contract_hash==report.contract_hash' in validator.PROBE
+ # The old executable archive probe remains unchanged in its original checkout.
+ assert '# Frozen published-code archives must be readable by the installed package.' in PROBE
 
 
 def test_legacy_manifest_identity_scope_and_config_alias(monkeypatch):

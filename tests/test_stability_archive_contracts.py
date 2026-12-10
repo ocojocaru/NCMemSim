@@ -13,6 +13,8 @@ READERS={'dtco':DTCOReport,'robust':RobustDTCOReport,'workflow':WorkflowReport,
  'dataset_evidence':DatasetEvidence,'workflow_evidence':WorkflowEvidence,
  'applied_evidence':AppliedWorkflowEvidence,'sample_manifest':SampleManifest}
 
+CHARGE_DEPENDENT={'workflow','workflow_evidence','applied_evidence'}
+
 def original(name):return (ROOT/(name+'.json')).read_text(encoding='utf-8')
 def signed(raw):
  key=next(k for k in ('report_hash','evidence_hash','manifest_hash') if k in raw)
@@ -26,6 +28,10 @@ def test_frozen_bytes_and_lossless_restore(name):
  entry=next(e for e in inventory['files'] if e['file']==name+'.json')
  assert hashlib.sha256((ROOT/entry['file']).read_bytes()).hexdigest()==entry['sha256']
  data=json.loads(original(name));reader=READERS[name]
+ if name in CHARGE_DEPENDENT:
+  with pytest.raises(ValueError,match='Historical or unspecified charge convention'):
+   reader.from_json(original(name))
+  return
  restored=reader.from_json(original(name))
  assert restored.to_dict()==data
  assert reader.from_json(restored.to_json()).to_dict()==data
@@ -50,7 +56,7 @@ def test_reject_invalid_archives(name,fault):
  with pytest.raises(ValueError):READERS[name].from_json(text)
 
 def test_frozen_failure_and_scientific_links():
- w=WorkflowReport.from_json(original('workflow')).to_dict()
+ w=json.loads(original('workflow'))  # inspect immutable historical links without reinterpreting charge
  assert w['scientific_summary']['scientific_status']=='FITTED'
  assert w['scientific_summary']['fit_data_origin']=='synthetic'
  assert w['workflow_evidence']==w['applied_workflow_evidence']['workflow_evidence']
@@ -76,7 +82,12 @@ application.run_electro_optical_program_pulse_read=forbidden
 simulator.Simulator.run=forbidden
 root=Path(sys.argv[1])
 for name,reader in [('dtco',DTCOReport),('robust',RobustDTCOReport),('workflow',WorkflowReport),('dataset_evidence',DatasetEvidence),('workflow_evidence',WorkflowEvidence),('applied_evidence',AppliedWorkflowEvidence),('sample_manifest',SampleManifest)]:
- text=(root/(name+'.json')).read_text();assert reader.from_json(text).to_dict()==json.loads(text)
+ text=(root/(name+'.json')).read_text()
+ if name in {'workflow','workflow_evidence','applied_evidence'}:
+  try: reader.from_json(text)
+  except ValueError as exc: assert 'Historical or unspecified charge convention' in str(exc)
+  else: raise AssertionError('historical charge evidence silently accepted')
+ else: assert reader.from_json(text).to_dict()==json.loads(text)
 assert 'scipy' not in sys.modules
 """
  subprocess.run([sys.executable,'-c',code,str(ROOT.resolve())],check=True)

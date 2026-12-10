@@ -5,7 +5,7 @@
 from pathlib import Path
 import json,subprocess,sys
 import pytest
-from scripts.validate_stable_api_proposal import build_proposal,render
+from scripts.validate_stable_api_proposal import build_proposal,render,signed_charge_expected
 from scripts.validate_release_readiness import validate
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -14,7 +14,7 @@ def proposal():return build_proposal(ROOT)
 
 def test_selected_surface_and_class_constructor_coverage(proposal):
  assert len(proposal['entries'])==204
- assert proposal==json.loads((ROOT/'docs/stable_api_proposal.json').read_text(encoding='utf-8'))
+ assert proposal==signed_charge_expected(json.loads((ROOT/'docs/stable_api_proposal.json').read_text(encoding='utf-8')))
  paths={e['import_path'] for e in proposal['entries']}
  inventory=json.loads((ROOT/'docs/api_inventory.json').read_text(encoding='utf-8'))
  # The v1.0 baseline is intentionally closed; compatible minor releases may

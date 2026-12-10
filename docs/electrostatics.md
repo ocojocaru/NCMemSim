@@ -1,5 +1,10 @@
 # Electrostatics and local fields
 
+> **Development correction:** the active engine uses signed physical electron
+> charge `rho_e=-2*q*N_eff*m`, with `m=(P1+2P2)/2`. See the
+> [charge convention and migration review](signed_charge_convention.md).
+
+
 > **Release context:** Included in published NCMemSim v1.10.0. See [current platform status](platform_status.md) for implemented extensions and limits. Earlier phase/version statements identify their original checkpoint or retained default path.
 
 ## Compact coupling model
@@ -11,13 +16,13 @@ For a charged multi-FG stack, NCMemSim evaluates the contribution of every FG to
 - a coupling matrix;
 - per-FG and total flat-band shifts.
 
-For one FG, the validated compact relation is preserved:
+For signed FG charge, the compact relation before centroid weighting is:
 
 \[
 \Delta V_{\mathrm{FB}}=-\frac{Q_{\mathrm{FG}}}{C_{\mathrm{ox}}}.
 \]
 
-For multiple FGs, centroid-dependent sensitivity factors weight the charge according to its location in the dielectric stack.
+By default, centroid-dependent sensitivity factors weight every FG charge, including a single FG. Electron charge is negative and gives a positive flat-band shift.
 
 ## Electrostatic evaluation
 

@@ -31,7 +31,7 @@ def test_matched_source_ownership_and_budget(case):
     assert raw['dark']['experiment']['initial_state']==raw['light']['experiment']['electrical']['initial_state']
     assert result.summary['matched_read_count']==5 and result.summary['matched_read_fraction']==1
     assert result.summary['light_minus_dark_delta_vfb_V'][0]==0
-    assert result.summary['light_minus_dark_delta_vfb_V'][-1]<0
+    assert result.summary['light_minus_dark_delta_vfb_V'][-1]>0
     light=OpticalSequenceResult.from_dict(raw['light'])
     b=light.summary['optical_budget'];assert b['scheduled_exposure_s']==4e-7
     assert b['optical_power_W']['incident_power_W']==pytest.approx(.01)

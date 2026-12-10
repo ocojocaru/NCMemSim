@@ -127,11 +127,8 @@ def test_contexts_do_not_share_validation_results(probe):
 
 @pytest.fixture(scope='module')
 def small_raw():
-    raw = json.loads((ROOT/'tests/fixtures/archives/v1_8_preparation/multilevel_report.json').read_text(encoding='utf-8'))
-    case = next(x for x in raw['cases'] if x['kind'] == 'electrical')
-    result = reporting.MultilevelReport('R3 small source reference',
-        (reporting.MultilevelReportCase.from_dict(case),), PulseSequenceEvidence.from_dict(raw['evidence']))
-    return result.to_dict()
+    from examples.signed_charge_reference import build_reference_report
+    return build_reference_report().to_dict()
 
 
 def test_public_restore_exact_output_and_each_distinct_source_validated(small_raw, monkeypatch):

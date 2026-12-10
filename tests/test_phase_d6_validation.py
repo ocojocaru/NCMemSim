@@ -31,11 +31,11 @@ def test_reference_devices_pass_physics_validation():
         assert report.passed, report.issues
 
 
-def test_golden_regression_suite_matches_versioned_file():
+def test_historical_golden_is_identified_as_a_different_charge_model():
     expected_path = Path(__file__).parents[1] / "validation" / "golden_reference" / "phase_d6_v0.9.0.json"
     expected = json.loads(expected_path.read_text(encoding="utf-8"))
-    errors = compare_golden(build_golden_suite(), expected)
-    assert errors == []
+    assert compare_golden(build_golden_suite(), expected)
+    # Analytical physical-charge acceptance lives in test_signed_electron_charge.
 
 
 def test_reproducibility_hashes_are_deterministic_and_config_sensitive():

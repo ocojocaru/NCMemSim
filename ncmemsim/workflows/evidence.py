@@ -10,6 +10,7 @@ import math
 import platform
 from typing import Any
 import numpy as np
+from ..constants import _CHARGE_CONVENTION_ID, _require_charge_convention
 from .._version import __version__
 from ..calibration import CalibrationQualification
 from ..device_calibration import DeviceCalibrationSpec
@@ -182,7 +183,8 @@ def _check_workflow(data):
     if set(data) != fields or data["schema_version"] != "scientific-workflow-evidence-v1":
         raise ValueError("unsupported workflow evidence schema")
     _label(data["name"], "name")
-    if type(data["runtime"]) is not dict or set(data["runtime"]) != {"python", "python_implementation", "numpy", "ncmemsim"}:
+    _require_charge_convention(data["runtime"])
+    if type(data["runtime"]) is not dict or set(data["runtime"]) != {"python", "python_implementation", "numpy", "ncmemsim", "charge_convention"}:
         raise ValueError("runtime provenance is required")
     for key, value in data["runtime"].items():
         _label(value, key)
@@ -325,5 +327,5 @@ def build_workflow_evidence(*, name: str, fit_dataset: DatasetEvidence,
         "diagnostics": None if diagnostics is None else _section(diagnostics.to_dict(), diagnostics=True),
         "qualification": None if qualification is None else _section(qualification.to_dict(), diagnostics=True),
         "runtime": {"python": platform.python_version(), "python_implementation": platform.python_implementation(),
-                    "numpy": np.__version__, "ncmemsim": __version__}, "metadata": {} if metadata is None else metadata}
+                    "numpy": np.__version__, "ncmemsim": __version__, "charge_convention": _CHARGE_CONVENTION_ID}, "metadata": {} if metadata is None else metadata}
     return WorkflowEvidence(_json_snapshot(payload))

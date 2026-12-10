@@ -46,7 +46,7 @@ def run_reference():
     prepared = run_multilevel_study(study)
     first = study.levels[0].experiment
     reference = WeightReferenceMapping('Q5 assumed fixed window', first.context.context_hash,
-        first.sequence.readout.contract_hash, -.02, 0., .001, 'assumed -20 mV', 'assumed 0 V',
+        first.sequence.readout.contract_hash, 0., .02, .001, 'assumed 0 V', 'assumed +20 mV',
         'this nominal context and common dark read only', EVIDENCE)
     retention = run_multilevel_retention(MultilevelRetentionPlan(prepared, (0., 1e-7, 2e-7), 0., 1e-8, EVIDENCE, reference))
     zero = run_multilevel_ensemble(build_ensemble_plan(study))

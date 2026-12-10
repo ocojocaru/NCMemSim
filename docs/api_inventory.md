@@ -348,7 +348,7 @@ Bases: none.
 
 Bases: `CouplingModel`.
 
-Constructor: `__init__(self, *, legacy_single_fg: bool=True)`.
+Constructor: `__init__(self, *, legacy_single_fg: bool=False)`.
 
 - `sensitivity_factors(self, device) -> np.ndarray`.
 - `evaluate(self, device, qfg_by_fg_C_m2, cox_F_m2: float) -> CouplingResult`.
@@ -6479,6 +6479,7 @@ Decorators: `dataclass(frozen=True)`.
 Reviewed shapes and units are in [result contracts](api_results.md).
 
 - `state`
+- `charge_convention`
 - `rho_C_m3`
 - `rho_by_fg_C_m3`
 - `qfg_C_m2`

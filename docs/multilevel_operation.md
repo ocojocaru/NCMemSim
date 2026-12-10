@@ -369,9 +369,9 @@ check integrity; they do not authenticate experimental evidence.
 
 `examples/phase_q3_multilevel_reference.py` uses one default V2 FG, a common empty
 initial state and dark zero-dwell reads at 0 V. Three independent +6 V preparations
-last 1 microsecond, 0.5 microseconds and 0.1 microseconds, with 1 ns internal steps.
-The longest pulse is declared first because electron accumulation gives a more
-negative signed readout in this context. The deterministic minimum margin is
+last 0.1 microseconds, 0.5 microseconds and 1 microsecond, with 1 ns internal steps.
+The shortest pulse is declared first because electron accumulation gives a more
+positive flat-band voltage shift under the signed-electron convention. The deterministic minimum margin is
 explicitly set to 1 mV, with zero interval half-widths.
 
 ```bash
@@ -489,7 +489,7 @@ measurements or prove a trajectory was physically executed. Q6 provides strict r
 `examples/phase_q4_gradual_update_reference.py` uses one V2 Ge FG, assumed
 transparent passive layers, four 100 ns constant-voltage segments with 1 ns
 internal steps and dark zero-dwell reads at 0 V. The fixed reference interval
-is explicitly assumed to be [-0.1,0] V, with a 1 microvolt minimum branch
+is explicitly assumed to be [0,0.1] V, with a 1 microvolt minimum branch
 excursion. It is not a measured or newly calibrated reference.
 
 ```bash
@@ -497,18 +497,18 @@ python examples/phase_q4_gradual_update_reference.py --output q4-reference.json
 python examples/phase_q4_gradual_update_reference.py --input q4-reference.json --output q4-restored.json
 ```
 
-The +6 V branch starts empty and gives about -0.259216 mV net signed update,
-with linearity deviation about `5.79e-5` under the definition above. The -6 V
-branch starts at assumed P0=0.8, P1=0.2 and gives a small negative excursion,
-contrary to its declared increasing-readout direction. That negative outcome is
-retained: its linearity and the paired asymmetry are **not assessable**. Pulse
-role or polarity is not silently reinterpreted as successful potentiation/erase.
+The +6 V branch starts empty. Both electrical branches retain their declared
+readout directions, and their metrics are calculated from the current signed
+flat-band voltage predictions. A pulse polarity or role alone does not establish
+successful loading or unloading: a wrong-direction result stays not assessable.
+Published v1.8 numerical values used the earlier charge convention and must not
+be substituted for fresh results under the corrected model.
 
 The illuminated +6 V branch uses a synthetic 1550 nm line at 1e6 W/m2, capture
 0.1, loading weights `(1,1,0,0)` and assumed uniform area 1e-8 m2. Four exposures
 give 400 ns scheduled exposure, 0.01 W incident optical power and 4 nJ incident
-optical energy. The net signed update is about -1.735945 mV, with final matched
-light-minus-dark contrast about -1.476728 mV. It is not valid to attribute all
+optical energy. Current signed updates and matched light/dark differences are recorded in the output.
+It is not valid to attribute all
 combined electrical/optical charge to photons. These conditional model outputs
 are neither measured synaptic conductance nor experimental qualification.
 

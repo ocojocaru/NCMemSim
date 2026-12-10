@@ -4,6 +4,16 @@ All notable changes to NCMemSim are documented in this file.
 
 ## Unreleased
 
+- Correct physical electron charge to `rho=-2*q*N_eff*m` while retaining normalized m.
+- Enforce `E=-dphi/dz`, external field boundaries without charge double counting,
+  default centroid weighting for all FG counts, and physical TAT energy slopes.
+- Close backward-Euler electrostatic feedback at the new charge state, with
+  bounded iteration and explicit non-convergence.
+- Conserve density-weighted electron populations in direct, TAT and profile transport.
+- Mark new evidence `signed-electrons-v1`; keep published artifacts and their
+  release-contract tests isolated on the original source. Numerical trajectories
+  require recalculation; this is not an experimental recalibration.
+
 ## 1.12.0 - 2026-12-04
 
 Phase U7 is complete. Published after successful candidate, PR, main and tag

@@ -1,5 +1,9 @@
 # Temperature-dependent material properties — Phase M
 
+> **Current development:** Stored electron charge is `rho_e=-2*q*N_eff*m`.
+> Published thermal results retain their original numerical convention; current
+> runs and reservoir budgets use [the corrected convention](signed_charge_convention.md).
+
 > **Release context:** Included in published NCMemSim v1.10.0. See [current platform status](platform_status.md) for implemented extensions and limits. Earlier phase/version statements identify their original checkpoint or retained default path.
 
 ## M0 status and baseline
@@ -385,14 +389,15 @@ Numerical acceptance is checked separately from applicability:
   discretization error.
 - Probability mass error is bounded by 1e-12. An independent per-step reservoir
   budget integrates program pre-step Euler flux and retention post-step implicit
-  flux with frozen pre-step rates. Its relative charge residual is bounded by
+  flux with self-consistent post-step rates. Its relative charge residual is bounded by
   1e-10. Uniform-step retention is independently compared with the existing
   output-aligned RetentionSolver endpoint.
 
-The existing charge convention is explicitly preserved:
-`QFG = q * sum(n_eff * dx * 0.5 * (P1 + 2*P2))`.
-The budget uses the same half factor; it audits the stored compact-model charge
-rather than silently changing the meaning of microscopic electron counts.
+Current development runs use physical electronic charge:
+`QFG = -q * sum(n_eff * dx * (P1 + 2*P2)) = -2q * sum(n_eff * dx * m)`.
+The reservoir budget counts each electron with charge `-q`. Published M3 results
+used the former normalized proxy and retain their original software identity;
+current results must be generated separately.
 Charge in an open FG is not required to be constant. The audit also records the
 unclipped explicit-Euler trial probabilities: a deliberately unsafe step can
 produce normalized output while violating the reservoir budget, and is rejected.

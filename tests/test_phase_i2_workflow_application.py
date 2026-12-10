@@ -77,7 +77,7 @@ def test_full_context_identity_is_stronger_than_application_hash(sources, change
     elif change == 'semiconductor':
         physics.electrostatics.semiconductor = replace(physics.electrostatics.semiconductor, transition_width_V=0.3)
     elif change == 'coupling':
-        physics.electrostatics.coupling_model.legacy_single_fg = False
+        physics.electrostatics.coupling_model.legacy_single_fg = True
     elif change in ('tunneling', 'kinetics', 'transport'):
         engine = getattr(physics, 'occupancy' if change == 'kinetics' else change)
         field, value = {'tunneling': ('injection_energy_eV', 0.2), 'kinetics': ('nu0_Hz', 2e12), 'transport': ('attempt_frequency_Hz', 2e9)}[change]

@@ -53,6 +53,7 @@ nav:
       - Scientific workflow integration: scientific_workflows.md
       - Physics overview: physics.md
       - Electrostatics and fields: electrostatics.md
+      - Signed charge convention: signed_charge_convention.md
       - Transport and retention: transport_retention.md
       - Advanced transport physics: advanced_transport.md
       - Explicit barrier and transport planning: barrier_transport.md

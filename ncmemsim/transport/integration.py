@@ -293,7 +293,10 @@ class AdvancedTransportEngine:
             [self.baseline._sheet_site_density(occupancy_engine, fg) for fg in fgs],
             dtype=float,
         )
-        electron_sheet = 2.0 * state.mean_normalized_occupations * sheet_sites
+        electron_sheet = np.asarray([
+            self.baseline._electron_sheet_density(occupancy_engine, fg, local)
+            for fg, local in zip(fgs, state.floating_gates, strict=True)
+        ])
         capacity_sheet = 2.0 * sheet_sites
         net = np.asarray(direct.net_electron_flux_by_fg_m2_s, dtype=float).copy()
         integrated: list[IntegratedLinkTransportResult] = []
@@ -315,8 +318,8 @@ class AdvancedTransportEngine:
                         electric_field_V_m=base.field_V_m,
                         effective_mass_m0=link.effective_mass_m0,
                     )
-                    forward_bias = 1.0 / (
-                        1.0 + math.exp(-self.config.direction_beta_V_inv * base.potential_difference_V)
+                    forward_bias = self.baseline._forward_bias(
+                        self.config.direction_beta_V_inv, base.potential_difference_V
                     )
                     kf = evaluation.total_rate_Hz * forward_bias
                     kb = evaluation.total_rate_Hz * (1.0 - forward_bias)
@@ -392,7 +395,10 @@ class AdvancedTransportEngine:
         sheet_sites = np.asarray(
             [self.baseline._sheet_site_density(occupancy_engine, fg) for fg in fgs], dtype=float
         )
-        current_e = 2.0 * state.mean_normalized_occupations * sheet_sites
+        current_e = np.asarray([
+            self.baseline._electron_sheet_density(occupancy_engine, fg, local)
+            for fg, local in zip(fgs, state.floating_gates, strict=True)
+        ])
         delta_e = result.net_electron_flux_by_fg_m2_s * dt_s
         max_delta = self.config.max_transfer_fraction_per_step * 2.0 * sheet_sites
         delta_e = np.clip(delta_e, -max_delta, max_delta)
@@ -421,8 +427,9 @@ class AdvancedTransportEngine:
         out = state.copy()
         out.floating_gates = [
             self.baseline._set_mean_occupation(
-                fg_state, target_e[index] / (2.0 * sheet_sites[index])
-            )
+                fg_state, target_e[index] / (2.0 * sheet_sites[index]),
+                self.baseline._density_weights(occupancy_engine, fgs[index]),
+            ) if sheet_sites[index] > 0 and delta_e[index] != 0 else fg_state.copy()
             for index, fg_state in enumerate(state.floating_gates)
         ]
         return out, result

@@ -1,5 +1,10 @@
 # Physics model
 
+> **Development correction:** the active engine uses signed physical electron
+> charge `rho_e=-2*q*N_eff*m`, with `m=(P1+2P2)/2`. See the
+> [charge convention and migration review](signed_charge_convention.md).
+
+
 > **Release context:** Included in published NCMemSim v1.10.0. See [current platform status](platform_status.md) for implemented extensions and limits. Earlier phase/version statements identify their original checkpoint or retained default path.
 
 ## Overview

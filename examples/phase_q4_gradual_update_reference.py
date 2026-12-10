@@ -31,10 +31,10 @@ def build(n_fgs=1, internal_dt_s=1e-9, *, enabled=True, capture=.1):
         fg.grid_points = 3
     context = ThermalContext.from_nominal(device).resolve()
     evidence = PulseSequenceEvidence('Q4 synthetic reference', 'example code', 'synthetic',
-        'Assumed fixed reference [-0.1,0] V, 1 microvolt excursion criterion; no measured conductance or noise.')
+        'Assumed fixed reference [0,0.1] V, 1 microvolt excursion criterion; no measured conductance or noise.')
     read = DarkReadoutPolicy('common-dark-0V', 0., evidence)
     reference = WeightReferenceMapping('assumed fixed proxy', context.context_hash, read.contract_hash,
-        -.1, 0., .01, 'assumed -0.1 V endpoint', 'assumed zero V endpoint',
+        0., .1, .01, 'assumed zero V endpoint', 'assumed +0.1 V endpoint',
         'this fixed model context and dark read only; no measured calibration', evidence)
     def experiment(name, voltage, occupied=False):
         steps = tuple(ElectricalPulseStep(f'{name}-{k}', 'program' if voltage > 0 else 'erase',
@@ -64,12 +64,12 @@ def build(n_fgs=1, internal_dt_s=1e-9, *, enabled=True, capture=.1):
 def run_reference():
     loading, unloading, optical, reference = build()
     first = analyze_gradual_updates(run_electrical_sequence(loading), reference,
-        expected_direction='decreasing', minimum_excursion_V=1e-6)
-    second = analyze_gradual_updates(run_electrical_sequence(unloading), reference,
         expected_direction='increasing', minimum_excursion_V=1e-6)
+    second = analyze_gradual_updates(run_electrical_sequence(unloading), reference,
+        expected_direction='decreasing', minimum_excursion_V=1e-6)
     matched = run_matched_optical_sequence(optical)
     light = analyze_gradual_updates(OpticalSequenceResult.from_dict(matched.to_dict()['light']), reference,
-        expected_direction='decreasing', minimum_excursion_V=1e-6)
+        expected_direction='increasing', minimum_excursion_V=1e-6)
     return {'electrical_loading': first.to_dict(), 'electrical_unloading': second.to_dict(),
             'paired_updates': analyze_paired_updates(first, second).to_dict(),
             'matched_optical': matched.to_dict(), 'optical_updates': light.to_dict()}

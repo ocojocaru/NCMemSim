@@ -286,7 +286,11 @@ def test_simulator_requests_fresh_plans_with_existing_injection_unchanged(scene)
 def test_reference_review_is_source_pinned_and_failures_remain_explicit():
     review=json.loads((ROOT/'docs/barrier_transport_integration_review.json').read_text(encoding='utf-8'))
     for path,digest in review['source_sha256'].items():
-        assert hashlib.sha256((ROOT/path).read_text(encoding='utf-8').encode()).hexdigest()==digest
+        current_review=json.loads((ROOT/'docs/signed_charge_review.json').read_text(encoding='utf-8'))
+        approved=current_review['approved_current_sources'].get(path)
+        if approved is not None:
+            assert current_review['baseline_sources'][path]==digest
+        assert hashlib.sha256((ROOT/path).read_text(encoding='utf-8').encode()).hexdigest()==(approved or digest)
     rows=study.build_reference()['cases']
     assert [row['status'] for row in rows['partial_failure']['result']['links']]==['failed','profile_replaced','diagnostic_only']
     for case in rows.values():

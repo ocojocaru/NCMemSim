@@ -50,10 +50,18 @@ class TransportEngine:
         return float(np.sum(density) * dx_m)
 
     @staticmethod
-    def _set_mean_occupation(state, target_m: float):
+    def _set_mean_occupation(state, target_m: float, weights=None):
         """Move P0<->P1<->P2 while preserving normalization and bounds."""
         target = float(np.clip(target_m, 0.0, 1.0))
-        current = state.mean_normalized_occupation
+        weights = np.ones_like(state.P0) if weights is None else np.asarray(weights, dtype=float)
+        if weights.shape != state.P0.shape or np.any(~np.isfinite(weights)) or np.any(weights < 0):
+            raise ValueError("site weights must be finite, nonnegative and match the state")
+        total_weight = float(np.sum(weights))
+        if total_weight == 0.0:
+            return state.copy()
+        weights = weights / total_weight
+        mean = lambda values: float(np.dot(weights, values))
+        current = mean(state.occupation)
         delta_e = 2.0 * (target - current)  # electrons per NC
         p0, p1, p2 = state.P0.copy(), state.P1.copy(), state.P2.copy()
         if abs(delta_e) < 1e-18:
@@ -61,7 +69,7 @@ class TransportEngine:
         if delta_e > 0.0:
             # Add electrons: first P0->P1, then P1->P2.
             need = delta_e
-            cap01 = float(np.mean(p0))
+            cap01 = mean(p0)
             move01 = min(need, cap01)
             if cap01 > 0.0:
                 frac = move01 / cap01
@@ -69,7 +77,7 @@ class TransportEngine:
                 p0 -= moved
                 p1 += moved
             need -= move01
-            cap12 = float(np.mean(p1))
+            cap12 = mean(p1)
             move12 = min(need, cap12)
             if cap12 > 0.0:
                 frac = move12 / cap12
@@ -79,7 +87,7 @@ class TransportEngine:
         else:
             # Remove electrons: first P2->P1, then P1->P0.
             need = -delta_e
-            cap21 = float(np.mean(p2))
+            cap21 = mean(p2)
             move21 = min(need, cap21)
             if cap21 > 0.0:
                 frac = move21 / cap21
@@ -87,7 +95,7 @@ class TransportEngine:
                 p2 -= moved
                 p1 += moved
             need -= move21
-            cap10 = float(np.mean(p1))
+            cap10 = mean(p1)
             move10 = min(need, cap10)
             if cap10 > 0.0:
                 frac = move10 / cap10
@@ -100,6 +108,24 @@ class TransportEngine:
         out.P0, out.P1, out.P2 = p0, p1, p2
         return out
 
+    @staticmethod
+    def _electron_sheet_density(occupancy_engine, fg, state) -> float:
+        """Physical electron count per area, weighted with the actual NC density."""
+        from ..constants import ELEMENTARY_CHARGE_C
+        x, dx = occupancy_engine.grid(fg)
+        rho = occupancy_engine.charge_density_C_m3(state, occupancy_engine.density_profile(fg, x))
+        return -occupancy_engine.total_charge_C_m2(rho, dx) / ELEMENTARY_CHARGE_C
+
+    @staticmethod
+    def _density_weights(occupancy_engine, fg):
+        x, _ = occupancy_engine.grid(fg)
+        return occupancy_engine.density_profile(fg, x)
+
+    @staticmethod
+    def _forward_bias(beta, potential_difference_V):
+        # Electrons favour increasing electrostatic potential (U=-q*phi).
+        return 0.5 * (1.0 + math.tanh(0.5 * beta * potential_difference_V))
+
     def evaluate(self, device, state, field_profile, occupancy_engine) -> TransportStepResult:
         network = self.build_network(device)
         fgs = device.floating_gates()
@@ -107,8 +133,10 @@ class TransportEngine:
         sheet_sites = np.asarray(
             [self._sheet_site_density(occupancy_engine, fg) for fg in fgs], dtype=float
         )
-        occupations = state.mean_normalized_occupations
-        electron_sheet = 2.0 * occupations * sheet_sites
+        electron_sheet = np.asarray([
+            self._electron_sheet_density(occupancy_engine, fg, local)
+            for fg, local in zip(fgs, state.floating_gates, strict=True)
+        ])
         capacity_sheet = 2.0 * sheet_sites
         net = np.zeros(n_fgs, dtype=float)
         results: list[LinkTransportResult] = []
@@ -118,14 +146,14 @@ class TransportEngine:
             li, ri = link.left_fg_index, link.right_fg_index
             if link.kind == "inter_fg":
                 dv = float(local_v[ri] - local_v[li])
-                field = dv / link.length_m
+                field = -dv / link.length_m
                 transmission = self.tunneling.trapezoidal_wkb(
                     link.length_m,
                     abs(field),
                     link.barrier_eV,
                     effective_mass_m0=link.effective_mass_m0,
                 )
-                forward_bias = 1.0 / (1.0 + math.exp(-self.config.direction_beta_V_inv * dv))
+                forward_bias = self._forward_bias(self.config.direction_beta_V_inv, dv)
                 backward_bias = 1.0 - forward_bias
                 kf = self.config.attempt_frequency_Hz * transmission * forward_bias
                 kb = self.config.attempt_frequency_Hz * transmission * backward_bias
@@ -141,16 +169,16 @@ class TransportEngine:
             else:
                 # Diagnostic only; substrate injection is already handled by OccupancyEngine.
                 li = link.left_fg_index
-                substrate_v = field_profile.total_voltage_V
+                substrate_v = field_profile.potential_V[-1]
                 dv = float(substrate_v - local_v[li])
-                field = dv / link.length_m
+                field = -dv / link.length_m
                 transmission = self.tunneling.trapezoidal_wkb(
                     link.length_m,
                     abs(field),
                     link.barrier_eV,
                     effective_mass_m0=link.effective_mass_m0,
                 )
-                forward_bias = 1.0 / (1.0 + math.exp(-self.config.direction_beta_V_inv * dv))
+                forward_bias = self._forward_bias(self.config.direction_beta_V_inv, dv)
                 kf = self.config.attempt_frequency_Hz * transmission * forward_bias
                 kb = self.config.attempt_frequency_Hz * transmission * (1.0 - forward_bias)
                 flux = 0.0
@@ -179,7 +207,10 @@ class TransportEngine:
         sheet_sites = np.asarray(
             [self._sheet_site_density(occupancy_engine, fg) for fg in fgs], dtype=float
         )
-        current_e = 2.0 * state.mean_normalized_occupations * sheet_sites
+        current_e = np.asarray([
+            self._electron_sheet_density(occupancy_engine, fg, local)
+            for fg, local in zip(fgs, state.floating_gates, strict=True)
+        ])
         delta_e = result.net_electron_flux_by_fg_m2_s * dt_s
         max_delta = self.config.max_transfer_fraction_per_step * 2.0 * sheet_sites
         delta_e = np.clip(delta_e, -max_delta, max_delta)
@@ -217,7 +248,10 @@ class TransportEngine:
 
         out = state.copy()
         out.floating_gates = [
-            self._set_mean_occupation(fg_state, target_e[i] / (2.0 * sheet_sites[i]))
+            self._set_mean_occupation(
+                fg_state, target_e[i] / (2.0 * sheet_sites[i]),
+                self._density_weights(occupancy_engine, fgs[i]),
+            ) if sheet_sites[i] > 0 and delta_e[i] != 0 else fg_state.copy()
             for i, fg_state in enumerate(state.floating_gates)
         ]
         return out, result

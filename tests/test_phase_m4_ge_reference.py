@@ -63,7 +63,7 @@ def test_independent_optical_equations_and_photon_budget(evidence,index):
         for run in program['runs']:
             assert run['photo_transition_rate_s']==pytest.approx(expected,rel=1e-14)
             assert run['absorbed_photon_flux_m2_s']==optical['absorbed_photon_flux_m2_s']
-            assert run['photo_contrast_V']<0
+            assert run['photo_contrast_V']>0  # additional electrons shift Vfb positively
             assert run['read_max_probability_change']<1e-12
             assert run['minimum_probability']>=0
         assert program['finest_probability_error']<ref.PROBABILITY_ATOL

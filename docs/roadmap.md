@@ -681,3 +681,11 @@ Version DOI: [10.5281/zenodo.24834624](https://doi.org/10.5281/zenodo.24834624).
 complete pair convergence and experimental device qualification remain deferred.
 The stored-charge sign and occupancy normalization require a separate review
 before physical-voltage comparisons; the isolated Coulomb evaluator is unaffected.
+
+
+## Signed electron charge correction (development)
+
+Development identity is `1.13.0.dev0`. The [charge convention review](signed_charge_convention.md)
+records signed physical charge, consistent potential/field direction,
+density-weighted transport conservation and archive migration limits. Latest
+published stable remains v1.12.0. No new release or calibration is claimed.

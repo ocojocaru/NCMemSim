@@ -13,6 +13,7 @@ from .spectral_reporting import _run_summary,_charge
 from .thermal_reporting import _state_payload,_restore_state
 from .photo import PhotoTransitionConfig
 from .state import DeviceState
+from .constants import _require_charge_convention
 from .ensemble.execution import _runtime
 
 __all__=['SamplePlaneIllumination','DevicePhotoExperiment','DevicePhotoPrediction',
@@ -183,7 +184,8 @@ def _projection(raw):
     if raw['schema_version']!='device-photo-prediction-v1':raise ValueError('unsupported device-photo prediction schema')
     experiment=DevicePhotoExperiment.from_dict(raw['experiment'])
     if raw['experiment_hash']!=experiment.contract_hash:raise ValueError('device-photo input identity mismatch')
-    _keys(raw['runtime'],('python','python_implementation','numpy','ncmemsim'))
+    _require_charge_convention(raw['runtime'])
+    _keys(raw['runtime'],('python','python_implementation','numpy','ncmemsim','charge_convention'))
     for value in raw['runtime'].values():_text(value,'runtime version')
     light=None;dark=None
     totals=not (raw['failure'] is not None and raw['failure'].get('stage')=='derived_observables')
@@ -209,7 +211,7 @@ def _projection(raw):
     return {'status':status,'scientific_status':'synthetic_device_photo_diagnostic','experimental_qualification':False,
         'parameters_fitted':False,'initial_preparation_evidence':experiment.initial_preparation_evidence,
         'sample_plane_input':experiment.illumination.summary,'illuminated':light,'matched_dark':dark,'contrast':contrast,
-        'charge_sign_policy':'existing occupancy/electrostatic convention; light-minus-dark is a response contrast, not photon storage yield'}
+        'charge_sign_policy':'signed-electrons-v1: rho=-2*q*N_eff*m; light-minus-dark is a response contrast, not photon storage yield'}
 
 
 @dataclass(frozen=True)

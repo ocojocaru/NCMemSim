@@ -14,8 +14,8 @@ class CouplingResult:
 
     ``sensitivity_factors`` are dimensionless centroid weighting factors.
     ``coefficients_m2_F`` convert sheet charge (C/m²) to voltage.  Their
-    product with the charge vector gives each FG contribution to the flat-band
-    shift.  The matrix is diagonal in D2; a full mutual-capacitance model can
+    negative product with the signed charge vector gives each FG contribution
+    to the flat-band shift. Negative electron charge gives a positive shift.  The matrix is diagonal in D2; a full mutual-capacitance model can
     later implement the same interface without changing the simulator.
     """
 
@@ -44,13 +44,14 @@ class CompactCouplingModel(CouplingModel):
     the gate towards the substrate.  A charge close to the gate therefore has
     a weaker control-voltage effect than one close to the substrate.
 
-    For a single FG, ``legacy_single_fg=True`` deliberately returns a factor of
-    one, preserving the validated Phase-B relation exactly::
+    All FG counts use centroid weighting by default. The explicit geometric
+    approximation ``legacy_single_fg=True`` returns a factor of
+    one for a single FG. Its unweighted relation still uses signed charge::
 
         delta_VFB = -QFG / Cox
     """
 
-    def __init__(self, *, legacy_single_fg: bool = True):
+    def __init__(self, *, legacy_single_fg: bool = False):
         self.legacy_single_fg = bool(legacy_single_fg)
 
     @staticmethod

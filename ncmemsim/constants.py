@@ -8,3 +8,16 @@ PLANCK_J_S = 6.62607015e-34
 HBAR_J_S = 1.054571817e-34
 ELECTRON_MASS_KG = 9.1093837015e-31
 LIGHT_SPEED_M_S = 299792458.0
+
+
+# One physical charge convention for all new simulation and report evidence.
+_CHARGE_CONVENTION_ID = "signed-electrons-v1"
+
+
+def _require_charge_convention(runtime):
+    if not isinstance(runtime, dict) or runtime.get('charge_convention') != _CHARGE_CONVENTION_ID:
+        raise ValueError(
+            "Historical or unspecified charge convention: physical-charge evidence "
+            "requires signed-electrons-v1. Restore historical artifacts with their "
+            "recorded software version; do not reinterpret or rescale trajectories."
+        )

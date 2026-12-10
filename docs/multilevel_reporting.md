@@ -147,8 +147,9 @@ contract. Historical Q2-Q5 and published report schemas are unchanged.
 `examples/phase_q6_multilevel_report.py` produces eleven cases from the existing
 Q4 and Q5 references. It includes declared-order separation and a deliberately
 reversed declaration using the same source predictions, with no new solver run
-for the reversed case. The Q4 wrong-direction branch remains not assessable,
-and its paired asymmetry remains null. Q5 zero-variation and assumed between-device
+for the reversed case. Q4 direction and paired-asymmetry diagnostics are derived
+from the current signed predictions; wrong-direction cases remain not assessable.
+Q5 zero-variation and assumed between-device
 fraction results keep their manifest and endpoint denominators.
 
 ```bash

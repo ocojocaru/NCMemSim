@@ -156,7 +156,11 @@ def test_study_never_runs_device_dynamics(monkeypatch):
 def test_review_is_source_pinned_and_preserves_negative_evidence():
     review = json.loads((ROOT/'docs/barrier_multilayer_review.json').read_text(encoding='utf-8'))
     for path, digest in review['source_sha256'].items():
-        assert hashlib.sha256((ROOT/path).read_text(encoding='utf-8').encode()).hexdigest()==digest
+        current_review=json.loads((ROOT/'docs/signed_charge_review.json').read_text(encoding='utf-8'))
+        approved=current_review['approved_current_sources'].get(path)
+        if approved is not None:
+            assert current_review['baseline_sources'][path]==digest
+        assert hashlib.sha256((ROOT/path).read_text(encoding='utf-8').encode()).hexdigest()==(approved or digest)
     raw = review['study']
     assert raw['summary']['failed_profiles']==1
     assert raw['summary']['invariant_counts']['unavailable']==1

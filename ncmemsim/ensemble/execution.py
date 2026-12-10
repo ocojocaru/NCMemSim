@@ -12,6 +12,7 @@ import platform
 from typing import Any, Callable
 
 import numpy as np
+from ..constants import _CHARGE_CONVENTION_ID, _require_charge_convention
 
 from .._version import __version__
 from ..device import Device
@@ -74,6 +75,7 @@ def _runtime() -> dict[str, str]:
         "python_implementation": platform.python_implementation(),
         "numpy": np.__version__,
         "ncmemsim": __version__,
+        "charge_convention": _CHARGE_CONVENTION_ID,
     }
 
 
@@ -486,6 +488,7 @@ class EnsembleExecutionResult:
         )
 
         runtime = execution["runtime"]
+        _require_charge_convention(runtime)
 
         if (
             type(runtime) is not dict
@@ -495,6 +498,7 @@ class EnsembleExecutionResult:
                 "python_implementation",
                 "numpy",
                 "ncmemsim",
+                "charge_convention",
             }
             or not all(
                 isinstance(value, str)

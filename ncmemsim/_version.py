@@ -3,4 +3,4 @@
 
 """Single source of truth for the NCMemSim package version."""
 
-__version__ = "1.12.0"
+__version__ = "1.13.0.dev0"

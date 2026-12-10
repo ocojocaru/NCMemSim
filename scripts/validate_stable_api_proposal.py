@@ -86,13 +86,32 @@ def render(data):
         'This command detects drift; it does not regenerate the baseline, verify external deposits or test numerical behavior.']
     return '\n'.join(lines)+'\n'
 
+def signed_charge_expected(published):
+    """One explicitly reviewed default change; never rewrite the v1.0 record."""
+    from copy import deepcopy
+    result=deepcopy(published)
+    entry=next(e for e in result['entries'] if e['import_path']=='ncmemsim.CompactCouplingModel')
+    if entry['runtime_call_signature'] != "(*, legacy_single_fg: 'bool' = True)":
+        raise ValueError('published coupling constructor drift')
+    entry['runtime_call_signature']="(*, legacy_single_fg: 'bool' = False)"
+    constructor=entry['source_contract']['constructor']
+    if constructor['source_signature'] != '(self, *, legacy_single_fg: bool=True)':
+        raise ValueError('published coupling source signature drift')
+    constructor['source_signature']='(self, *, legacy_single_fg: bool=False)'
+    parameter=next(p for p in constructor['parameters'] if p['name']=='legacy_single_fg')
+    if parameter['default_expression'] != 'True':
+        raise ValueError('published coupling default drift')
+    parameter['default_expression']='False'
+    return result
+
+
 def main():
     root=Path(__file__).resolve().parents[1]
     sys.path.insert(0,str(root))
     expected=json.loads((root/'docs/stable_api_proposal.json').read_text(encoding='utf-8'))
     actual=build_proposal(root,[entry['import_path'] for entry in expected['entries']])
-    if actual!=expected:raise SystemExit('Stable API proposal differs: review source/signature/scope changes explicitly.')
+    if actual!=signed_charge_expected(expected):raise SystemExit('Stable API proposal differs: review source/signature/scope changes explicitly.')
     if (root/'docs/stable_api_proposal.md').read_text(encoding='utf-8')!=render(actual):raise SystemExit('Stable API proposal Markdown differs from JSON.')
-    print('Stable API proposal drift check PASS: '+str(len(actual['entries']))+' exact import paths; approved for v1.0.0.')
+    print('Stable API proposal drift check PASS: '+str(len(actual['entries']))+' retained import paths; explicit signed-charge coupling-default correction.')
 
 if __name__=='__main__':main()

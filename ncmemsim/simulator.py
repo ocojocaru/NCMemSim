@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 
+from .constants import _CHARGE_CONVENTION_ID
 from .physics import PhysicsModel
 from .state import DeviceState
 from .optics import (
@@ -81,8 +82,8 @@ class Simulator:
 
     Phase D2 keeps the occupations kinetically independent (inter-FG transport
     arrives in D4), but each FG charge now contributes through a centroid-based
-    electrostatic sensitivity factor.  For one FG the validated legacy
-    ``-QFG/Cox`` relation is preserved exactly.
+    electrostatic sensitivity factor. All FGs use physical electron charge
+    rho=-q*N_eff*(P1+2*P2) and the same signed electrostatic field convention.
     """
 
     def __init__(
@@ -129,6 +130,120 @@ class Simulator:
         q_total, _, per_fg = self._charges(state)
         return q_total, [item[1] for item in per_fg], [item[2] for item in per_fg], [item[3] for item in per_fg]
 
+    def _implicit_charge_step(self, current, gate_voltage, dt, grids, bases, photo_rates):
+        """Backward Euler with the electrostatic charge evaluated at the new state.
+
+        Only one bounded charge fraction per FG is unknown. A single-FG root
+        has opposite residual signs at empty and full capacity. Multiple FGs
+        use a bounded, damped Newton solve; numerical failure is explicit.
+        """
+        fgs = self.device.floating_gates()
+        weights = []
+        capacities = []
+        initial = []
+        for fg, local, (x, dx) in zip(fgs, current.floating_gates, grids, strict=True):
+            density = self.physics.occupancy.density_profile(fg, x)
+            sites = float(np.sum(density))
+            w = density / sites if sites else np.full_like(density, 1.0 / density.size)
+            weights.append(w)
+            from .constants import ELEMENTARY_CHARGE_C
+            capacities.append(2.0 * ELEMENTARY_CHARGE_C * sites * dx)
+            initial.append(float(np.dot(w, local.occupation)))
+        capacities = np.asarray(capacities)
+
+        def evaluate(fraction):
+            charges = -capacities * fraction
+            electro = self.physics.electrostatics.evaluate(
+                self.device, gate_voltage, float(charges[0]) if len(fgs) == 1 else charges,
+                self.config.qfix_C_m2, self.config.qit_C_m2,
+            )
+            states = []
+            rates = []
+            for i, fg in enumerate(fgs):
+                field = None if len(fgs) == 1 else electro.local_fields_by_fg_V_m[i]
+                rate = self.physics.occupancy.rates(
+                    fg, grids[i][0], electro.veff_V, bases[i], self.device.temperature_K,
+                    field_V_m=field,
+                )
+                if photo_rates[i] is not None:
+                    rate = self.physics.occupancy.combine_rates(rate, photo_rates[i])
+                states.append(self.physics.occupancy.step_backward_euler(current.floating_gates[i], rate, dt))
+                rates.append(rate)
+            predicted = np.asarray([float(np.dot(w, s.occupation)) for w, s in zip(weights, states)])
+            return predicted - fraction, states, rates
+
+        fraction = np.asarray(initial)
+        residual, states, rates = evaluate(fraction)
+        tolerance = 2e-13
+        if np.max(np.abs(residual)) <= tolerance:
+            return states, rates
+        if len(fgs) == 1:
+            # Small timesteps usually have a root near the previous charge.
+            # Try bounded Newton updates first; accept only a reduced full
+            # residual. The bracketed solve below remains the robust fallback.
+            for _ in range(8):
+                value=float(fraction[0])
+                step=1e-6 if value <= .5 else -1e-6
+                slope=float((evaluate(np.asarray([value+step]))[0][0]-residual[0])/step)
+                if not math.isfinite(slope) or slope == 0:
+                    break
+                proposal=value-float(residual[0])/slope
+                if not 0 <= proposal <= 1:
+                    break
+                candidate,next_states,next_rates=evaluate(np.asarray([proposal]))
+                if abs(float(candidate[0])) >= abs(float(residual[0])):
+                    break
+                fraction=np.asarray([proposal])
+                residual,states,rates=candidate,next_states,next_rates
+                if np.max(np.abs(residual)) <= tolerance:
+                    return states,rates
+            low, high = 0.0, 1.0
+            flow = float(evaluate(np.asarray([low]))[0][0])
+            fhigh = float(evaluate(np.asarray([high]))[0][0])
+            for iteration in range(90):
+                value = float(residual[0])
+                if value > 0:
+                    low, flow = float(fraction[0]), value
+                else:
+                    high, fhigh = float(fraction[0]), value
+                if high - low <= tolerance:
+                    fraction = np.asarray([0.5 * (low + high)])
+                else:
+                    proposal = (low * fhigh - high * flow) / (fhigh - flow)
+                    # Guaranteed interval contraction avoids false-position stagnation.
+                    if iteration % 3 == 2 or not low + .05*(high-low) < proposal < high - .05*(high-low):
+                        proposal = .5 * (low + high)
+                    fraction = np.asarray([proposal])
+                residual, states, rates = evaluate(fraction)
+                if np.max(np.abs(residual)) <= tolerance:
+                    return states, rates
+        else:
+            for iteration in range(40):
+                norm = float(np.max(np.abs(residual)))
+                jacobian = np.zeros((len(fgs), len(fgs)))
+                for j in range(len(fgs)):
+                    probe = fraction.copy()
+                    step = 1e-6 if fraction[j] <= .5 else -1e-6
+                    probe[j] += step
+                    jacobian[:, j] = (evaluate(probe)[0] - residual) / step
+                try:
+                    delta = np.linalg.solve(jacobian, -residual)
+                except np.linalg.LinAlgError:
+                    break
+                accepted = False
+                for damping in (1., .5, .25, .125, .0625, .03125, .015625):
+                    proposal = np.clip(fraction + damping*delta, 0., 1.)
+                    candidate, next_states, next_rates = evaluate(proposal)
+                    if float(np.max(np.abs(candidate))) < norm:
+                        fraction, residual, states, rates = proposal, candidate, next_states, next_rates
+                        accepted = True
+                        break
+                if np.max(np.abs(residual)) <= tolerance:
+                    return states, rates
+                if not accepted:
+                    break
+        raise RuntimeError("Self-consistent backward-Euler charge solve did not converge")
+
     def relax_voltage(
         self,
         state: DeviceState,
@@ -169,18 +284,18 @@ class Simulator:
                     light_source,
                     fg,
                 )
-                
+
                 photo_evaluation = evaluate_photo_transition_rates(
                     optical_result,
                     fg,
                     config=photo_config,
                     weights=photo_weights,
                 )
-                              
+
                 optical_results_by_fg[fg_index] = optical_result
                 photo_evaluations_by_fg[fg_index] = photo_evaluation
                 photo_rates_by_fg[fg_index] = photo_evaluation.rates
-                     
+
         nsteps = max(1, int(math.ceil(dwell / dt)))
         actual_dt = dwell / nsteps
         rates_by_fg = [None] * len(fgs)
@@ -196,37 +311,42 @@ class Simulator:
                 self.config.qfix_C_m2,
                 self.config.qit_C_m2,
             )
-            next_states = []
-            for fg_index, fg in enumerate(fgs):
-                x_m, _ = grids[fg_index]
-                local_field = None
-                if len(fgs) > 1 and electro.local_fields_by_fg_V_m is not None:
-                    local_field = electro.local_fields_by_fg_V_m[fg_index]
-                
-                rates = self.physics.occupancy.rates(
-                    fg,
-                    x_m,
-                    electro.veff_V,
-                    bases[fg_index],
-                    self.device.temperature_K,
-                    field_V_m=local_field,
+            if occupancy_integrator == "backward_euler" and actual_dt > 0:
+                next_states, rates_by_fg = self._implicit_charge_step(
+                    current, gate_voltage_V, actual_dt, grids, bases, photo_rates_by_fg,
                 )
+            else:
+                next_states = []
+                for fg_index, fg in enumerate(fgs):
+                    x_m, _ = grids[fg_index]
+                    local_field = None
+                    if len(fgs) > 1 and electro.local_fields_by_fg_V_m is not None:
+                        local_field = electro.local_fields_by_fg_V_m[fg_index]
 
-                photo_rates = photo_rates_by_fg[fg_index]
-
-                if photo_rates is not None:
-                    rates = self.physics.occupancy.combine_rates(
-                        rates,
-                        photo_rates,
+                    rates = self.physics.occupancy.rates(
+                        fg,
+                        x_m,
+                        electro.veff_V,
+                        bases[fg_index],
+                        self.device.temperature_K,
+                        field_V_m=local_field,
                     )
 
-                rates_by_fg[fg_index] = rates
-                
-                next_states.append(
-                    occupancy_stepper(
-                        current.floating_gates[fg_index], rates, actual_dt
+                    photo_rates = photo_rates_by_fg[fg_index]
+
+                    if photo_rates is not None:
+                        rates = self.physics.occupancy.combine_rates(
+                            rates,
+                            photo_rates,
+                        )
+
+                    rates_by_fg[fg_index] = rates
+
+                    next_states.append(
+                        occupancy_stepper(
+                            current.floating_gates[fg_index], rates, actual_dt
+                        ) if actual_dt > 0 else current.floating_gates[fg_index].copy()
                     )
-                )
             current.floating_gates = next_states
             # D4: conservative nearest-neighbour redistribution between FGs.
             # Substrate injection/emission remains in OccupancyEngine, while the
@@ -278,9 +398,9 @@ class Simulator:
             )
         transport_links = transport_result.links
 
-        # Aggregate means retain the Phase-B scalar API. For one FG they are
-        # bit-for-bit equivalent to the former implementation.
-        
+        # Aggregate means retain scalar output shapes; numerical results use the
+        # corrected signed-electron convention for every FG count.
+
         if light_source is None:
             optical_absorption_fraction_by_fg = np.full(
                 len(fgs),
@@ -363,9 +483,10 @@ class Simulator:
                 ],
                 dtype=float,
             )
-        
+
         return {
             "state": current,
+            "charge_convention": _CHARGE_CONVENTION_ID,
             "rho_C_m3": per_fg[0][1] if len(per_fg) == 1 else [x[1] for x in per_fg],
             "rho_by_fg_C_m3": [x[1] for x in per_fg],
             "qfg_C_m2": q_total,
@@ -415,7 +536,7 @@ class Simulator:
 
             "optical_alpha_eff_by_fg_m_inv":
                 optical_alpha_eff_by_fg_m_inv,
-                
+
             "optical_absorption_fraction": (
                 float(optical_absorption_fraction_by_fg[0])
                 if len(fgs) == 1

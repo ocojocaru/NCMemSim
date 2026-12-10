@@ -20,7 +20,7 @@ def case():
     return a,b,o,r,run_electrical_sequence(a),run_electrical_sequence(b)
 
 
-def analyze(case, *, direction='decreasing', minimum=1e-6, source=None, reference=None):
+def analyze(case, *, direction='increasing', minimum=1e-6, source=None, reference=None):
     return analyze_gradual_updates(case[4] if source is None else source, case[3] if reference is None else reference,
         expected_direction=direction, minimum_excursion_V=minimum)
 
@@ -34,7 +34,7 @@ def test_actual_updates_and_no_source_mutation(case):
     expected=max(abs((x-r[0])/(r[-1]-r[0])-k/n) for k,x in enumerate(r))
     assert s['linearity_deviation']==expected
     assert s['signed_updates_V']==[b-a for a,b in zip(r,r[1:])]
-    assert s['weight_proxy']==[(x+.1)/.1 for x in r]
+    assert s['weight_proxy']==[x/.1 for x in r]
     assert s['read_times_s']==[0.,1e-7,2e-7,3e-7,4e-7]
     assert case[4].to_json()==before
     assert result.summary['experimental_qualification'] is False
@@ -54,10 +54,10 @@ def test_bad_direction(case,direction):
 
 def test_insufficient_and_wrong_direction(case):
     assert analyze(case,minimum=1).summary['reason']=='insufficient_dynamic_range'
-    assert analyze(case,direction='increasing').summary['reason']=='wrong_or_zero_net_direction'
-    negative=analyze(case,direction='increasing',source=case[5])
+    assert analyze(case,direction='decreasing').summary['reason']=='wrong_or_zero_net_direction'
+    negative=analyze(case,direction='decreasing',source=case[5])
     assert negative.summary['direction_reversal_count']==4
-    paired=analyze_paired_updates(analyze(case),negative)
+    paired=analyze_paired_updates(analyze(case,direction='increasing'),negative)
     assert paired.summary['status']=='not_assessable' and paired.summary['asymmetry'] is None
     assert PairedUpdateAnalysis.from_json(paired.to_json()).contract_hash==paired.contract_hash
 
@@ -100,8 +100,8 @@ def test_analytic_metric_oracles(case,monkeypatch,curve,direction,minimum,expect
     summary=analyze(case,direction=direction,minimum=minimum).summary
     assert summary['linearity_deviation']==expected and summary['reason']==reason
     assert summary['direction_reversal_count']==reversals
-    assert summary['weight_proxy']==[(x+.1)/.1 for x in curve]  # no clipping even far outside endpoints
-    assert summary['out_of_reference_read_indices']==[i for i,x in enumerate(curve) if not -.1<=x<=0]
+    assert summary['weight_proxy']==[x/.1 for x in curve]  # no clipping even far outside endpoints
+    assert summary['out_of_reference_read_indices']==[i for i,x in enumerate(curve) if not 0<=x<=.1]
 
 
 @pytest.mark.parametrize('factor,expected',[(1.,0.),(2.,1/3),(10.,9/11)])
@@ -144,7 +144,7 @@ def test_tamper_rejected(case,field):
     if field=='summary':raw[field]['linearity_deviation']=0.
     elif field=='source_hash':raw[field]='0'*64
     elif field=='reference':raw[field]['formula']='clip(R)'
-    elif field=='expected_direction':raw[field]='increasing'
+    elif field=='expected_direction':raw[field]='decreasing'
     else:raw[field]=10.
     with pytest.raises(ValueError):GradualUpdateAnalysis.from_dict(raw)
 
@@ -161,7 +161,7 @@ def test_no_solver_or_rng_on_restoration(case,monkeypatch):
     from ncmemsim.temperature_context import ResolvedThermalContext, ThermalSimulator
     import numpy as np
     a=analyze(case)
-    b=analyze(case,direction='increasing',source=case[5])
+    b=analyze(case,direction='decreasing',source=case[5])
     pair=analyze_paired_updates(a,b)
     def forbidden(*args,**kwargs):raise AssertionError('workflow or random replay')
     monkeypatch.setattr(ResolvedThermalContext,'create_simulator',forbidden)
@@ -187,7 +187,7 @@ def test_paired_duration_mismatch_remains_unassessable(case):
     exp=case[1]
     steps=tuple(replace(s,duration_s=2e-7) for s in exp.sequence.steps)
     changed=replace(exp,sequence=replace(exp.sequence,steps=steps))
-    second=analyze(case,direction='increasing',source=run_electrical_sequence(changed))
+    second=analyze(case,direction='decreasing',source=run_electrical_sequence(changed))
     paired=analyze_paired_updates(analyze(case),second)
     assert paired.summary['reason']=='unmatched_segment_count_duration_or_timestep'
     assert paired.summary['asymmetry'] is None and paired.summary['matched_update_count']==0

@@ -3,6 +3,7 @@
 
 """Complete-case analysis of stored MODEL execution, preserving Phase K rules."""
 from __future__ import annotations
+from ..constants import _require_charge_convention
 
 from dataclasses import dataclass, field
 import math
@@ -89,6 +90,7 @@ class ModelPopulationAnalysis:
         object.__setattr__(self, "nominal_references", tuple(self.nominal_references))
         object.__setattr__(self, "runtime", tuple(tuple(item) for item in self.runtime))
         runtime = dict(self.runtime)
+        _require_charge_convention(runtime)
         if len(runtime) != len(self.runtime) or set(runtime) != set(_runtime()) or any(
                 type(v) is not str or not v for v in runtime.values()):
             raise ValueError("invalid MODEL analysis runtime")

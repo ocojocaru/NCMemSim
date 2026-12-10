@@ -324,7 +324,10 @@ class BarrierTransportEngine:
         direct = self.baseline.evaluate(device, state, field_profile, occupancy_engine)
         selected = []; net = _np.zeros(device.number_of_fgs(), dtype=float)
         sites = _np.asarray(context.snapshot['sheet_sites_m2'], dtype=float)
-        electrons = 2*state.mean_normalized_occupations*sites
+        electrons = _np.asarray([
+            self.baseline._electron_sheet_density(occupancy_engine, fg, local)
+            for fg, local in zip(device.floating_gates(), state.floating_gates, strict=True)
+        ])
         capacity = 2*sites
         for base in direct.links:
             if any(not _math.isfinite(value) for value in (base.transmission, base.forward_rate_Hz,

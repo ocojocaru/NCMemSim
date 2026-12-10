@@ -37,7 +37,7 @@ def base():
     a=ElectricalSequenceExperiment.from_state(a.name,a.context,a.sequence,state,a.weight_reference)
     optical=replace(optical,electrical=a,illuminated_step_ids=tuple(x.step_id for x in steps))
     result=run_electrical_sequence(a)
-    negative=analyze_gradual_updates(result,reference,expected_direction='increasing',minimum_excursion_V=1e-6)
+    negative=analyze_gradual_updates(result,reference,expected_direction='decreasing',minimum_excursion_V=1e-6)
     return a,optical,reference,result,negative
 
 
@@ -51,7 +51,7 @@ def report(base):
 @pytest.fixture(scope='module')
 def all_report(base):
     a,optical,reference,result,negative=base
-    positive=analyze_gradual_updates(result,reference,expected_direction='decreasing',minimum_excursion_V=1e-6)
+    positive=analyze_gradual_updates(result,reference,expected_direction='increasing',minimum_excursion_V=1e-6)
     paired=analyze_paired_updates(positive,negative)
     matched=run_matched_optical_sequence(optical)
     levels=[]

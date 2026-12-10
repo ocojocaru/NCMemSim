@@ -10,6 +10,16 @@ throughout the package; semantic review below covers the core simulation results
 Fitting/qualification and G/H/I results retain their existing dedicated manuals;
 complete per-result semantic approval and historical archive fixtures remain gates.
 
+## Current development charge semantics
+
+In `1.13.0.dev0`, simulator output adds the string
+`charge_convention="signed-electrons-v1"`. Charge fields contain signed physical
+electron charge `rho=-2*q*N_eff*m`, while `m=(P1+2*P2)/2` remains normalized.
+Stored electrons therefore produce a positive compact flat-band voltage shift.
+Potential uses `E=-dphi/dz` with the coordinate from gate to substrate.
+These corrections supersede historical numerical/sign assumptions on this page;
+see [the complete convention and migration policy](signed_charge_convention.md).
+
 ## Dimensions, ordering and units
 
 Let N be the number of requested sweep points, F the number of floating gates,

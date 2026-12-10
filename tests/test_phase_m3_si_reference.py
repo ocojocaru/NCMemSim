@@ -88,8 +88,8 @@ def test_convergence_probability_and_substrate_charge_budget(evidence,index):
         assert stage['minimum_probability']>=0
         assert stage['final_qfg_C_m2']-stage['initial_qfg_C_m2']==pytest.approx(
             stage['integrated_substrate_charge_C_m2'],abs=1e-15)
-    assert c['charge_budget'][0]['integrated_substrate_charge_C_m2']>0
-    assert c['charge_budget'][1]['integrated_substrate_charge_C_m2']<0
+    assert c['charge_budget'][0]['integrated_substrate_charge_C_m2']<0
+    assert c['charge_budget'][1]['integrated_substrate_charge_C_m2']>0
     np.testing.assert_allclose(c['charge_budget'][0]['final']['probabilities'],
         c['observations']['program']['final']['probabilities'],rtol=0,atol=1e-13)
 
@@ -97,11 +97,15 @@ def test_convergence_probability_and_substrate_charge_budget(evidence,index):
 @pytest.mark.parametrize('index',range(12))
 def test_nondestructive_read_and_charge_flatband_relation(evidence,index):
     o=evidence['cases'][index]['observations']
+    device=ResolvedThermalContext.from_dict(evidence['cases'][index]['resolution']).device
+    fg=device.floating_gates()[0]; index_fg=device.layers.index(fg)
+    terms=[layer.thickness_nm/layer.eps_r for layer in device.layers]
+    beta=(sum(terms[:index_fg])+.5*terms[index_fg])/sum(terms)
     np.testing.assert_allclose(o['program']['read']['probabilities'],o['program']['final']['probabilities'],rtol=0,atol=1e-15)
     assert o['program']['read']['time_s']==o['program']['final']['time_s']
     assert o['program']['read_max_probability_change']<ref.PROBABILITY_ATOL
-    assert o['program']['delta_vfb_V']==pytest.approx(-o['program']['qfg_C_m2']/o['cox_F_m2'],abs=1e-15)
-    np.testing.assert_allclose(o['retention']['delta_vfb_V'],-np.array(o['retention']['qfg_C_m2'])/o['cox_F_m2'],rtol=1e-13,atol=1e-15)
+    assert o['program']['delta_vfb_V']==pytest.approx(-beta*o['program']['qfg_C_m2']/o['cox_F_m2'],abs=1e-15)
+    np.testing.assert_allclose(o['retention']['delta_vfb_V'],-beta*np.array(o['retention']['qfg_C_m2'])/o['cox_F_m2'],rtol=1e-13,atol=1e-15)
     assert o['retention']['time_s'][0]==0 and o['retention']['time_s'][-1]==ref.RETENTION_TIME_S
     assert o['retention']['qfg_C_m2'][0]==pytest.approx(o['program']['qfg_C_m2'],rel=5e-15,abs=1e-18)
     assert 0<o['retention']['charge_retention_fraction'][-1]<1

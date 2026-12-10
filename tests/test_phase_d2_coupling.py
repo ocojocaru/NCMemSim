@@ -14,16 +14,18 @@ from ncmemsim import (
 )
 
 
-def test_single_fg_coupling_preserves_legacy_flatband_relation():
+def test_single_fg_coupling_uses_centroid_weighted_signed_charge():
     device = DeviceBuilder.v1(1)
     engine = ElectrostaticsEngine()
-    q = 2.5e-4
+    q = -2.5e-4
     cox = engine.equivalent_capacitance(device)
     vfb0 = engine.flatband_zero(device)
     result = engine.evaluate(device, 1.0, q)
-    assert result.coupling.sensitivity_factors == pytest.approx([1.0])
-    assert result.delta_vfb_V == pytest.approx(-q / cox, rel=1e-14)
-    assert result.vfb_V == pytest.approx(vfb0 - q / cox, rel=1e-14)
+    beta = CompactCouplingModel._electrical_centroid_depths_m_over_epsr(device)[0]
+    beta /= sum(layer.thickness_nm*1e-9/layer.eps_r for layer in device.layers)
+    assert result.coupling.sensitivity_factors == pytest.approx([beta])
+    assert result.delta_vfb_V == pytest.approx(-beta * q / cox, rel=1e-14)
+    assert result.vfb_V == pytest.approx(vfb0 - beta * q / cox, rel=1e-14)
 
 
 def test_multifg_sensitivity_increases_towards_substrate():

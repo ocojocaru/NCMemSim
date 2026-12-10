@@ -463,3 +463,11 @@ The temperature-properties release `1.4.0` is published. Phase M7 is complete; s
 Copyright 2026 Ovidiu Cojocaru.
 
 NCMemSim is licensed under the [Apache License 2.0](LICENSE). Attribution is also recorded in [NOTICE](NOTICE).
+
+
+## Signed electron charge correction (development)
+
+Development identity is `1.13.0.dev0`. The [charge convention review](docs/signed_charge_convention.md)
+records signed physical charge, consistent potential/field direction,
+density-weighted transport conservation and archive migration limits. Latest
+published stable remains v1.12.0. No new release or calibration is claimed.

@@ -20,7 +20,7 @@ def test_profile_contains_one_local_value_per_fg():
     profile = FieldSolver1D().solve(device, 1.0)
     assert profile.local_fields_by_fg_V_m.shape == (3,)
     assert profile.local_potentials_by_fg_V.shape == (3,)
-    assert np.all(np.diff(profile.local_potentials_by_fg_V) > 0.0)
+    assert np.all(np.diff(profile.local_potentials_by_fg_V) < 0.0)
 
 
 def test_zero_charge_matches_legacy_layer_fields():
@@ -59,7 +59,7 @@ def test_simulator_exposes_profile_and_updates_fg_state():
     simulator = Simulator(device, config=SimulationConfig(dwell_time_s=1e-5, internal_dt_s=1e-5))
     out = simulator.relax_voltage(DeviceState.empty_for_device(device), 1.5)
     profile = out["field_profile"]
-    assert profile.total_voltage_V == pytest.approx(out["veff_V"])
+    assert profile.total_voltage_V == pytest.approx(out["veff_V"] + out["delta_vfb_V"])
     assert np.allclose(
         out["electrostatic_local_potential_by_fg_V"],
         profile.local_potentials_by_fg_V,

@@ -71,6 +71,7 @@ class ElectrostaticsEngine:
 
     @staticmethod
     def dynamic_flatband(vfb0_V: float, qfg_C_m2: float, cox_F_m2: float) -> float:
+        """Unweighted compact relation for signed physical sheet charge."""
         return vfb0_V-qfg_C_m2/cox_F_m2
 
     def surface_potential_proxy(self, veff_V):
@@ -108,7 +109,9 @@ class ElectrostaticsEngine:
         q_total = float(np.sum(q_by_fg))
         vfb = vfb0 + coupling.delta_vfb_V
         veff=gate_voltage_V-vfb
-        profile = self.field_solver.solve(device, veff, q_by_fg)
+        # Q already enters Gauss' law in the field solver. Use the external
+        # boundary drop, not Vg-Vfb(Q), to avoid counting the same charge twice.
+        profile = self.field_solver.solve(device, gate_voltage_V - vfb0, q_by_fg)
         local_fields = profile.local_fields_by_fg_V_m
         return ElectrostaticsResult(
             cox, vfb0, q_total, vfb, veff,

@@ -12,11 +12,18 @@ from .fit_diagnostics import analyze_fit_uncertainty
 from .materials.optics.near_edge import GeSnNearEdgeParameterSet
 from .materials.optics.near_edge_fit import predict_gesn_near_edge_absorption_m_inv
 from .materials.optics.models import direct_gap_gesn_eV
-from .ensemble.execution import _runtime
+from .ensemble.execution import _runtime as _simulation_runtime
 
 __all__=['OpticalFitSpecification','OpticalTrainingContext','OpticalTrainingFitResult',
          'predict_optical_training','fit_optical_training']
 _UNITS={'direct_prefactor_A':'m^-1 eV^(1/2)','urbach_energy_eV':'eV'}
+
+
+def _runtime():
+    # Pure absorption fitting does not involve stored electronic charge.
+    runtime=_simulation_runtime()
+    runtime.pop('charge_convention')
+    return runtime
 
 
 def _parameters(data):

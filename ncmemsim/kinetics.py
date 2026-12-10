@@ -146,7 +146,13 @@ class OccupancyEngine:
         )
 
     @staticmethod
-    def charge_density_C_m3(state, density_m3): return ELEMENTARY_CHARGE_C*density_m3*state.occupation
+    def charge_density_C_m3(state, density_m3):
+        """Signed physical electron charge; density_m3 counts active NCs.
+
+        P0/P1/P2 describe zero/one/two stored electrons, so n_mean=2*m.
+        The positive charge magnitude, when needed for display, is -rho.
+        """
+        return -2.0 * ELEMENTARY_CHARGE_C * density_m3 * state.occupation
     @staticmethod
     def total_charge_C_m2(rho_C_m3, dx_m): return float(np.sum(rho_C_m3)*dx_m)
 

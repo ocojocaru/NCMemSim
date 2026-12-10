@@ -11,6 +11,7 @@ import math
 import platform
 import numpy as np
 from .._version import __version__
+from ..constants import _CHARGE_CONVENTION_ID
 from typing import Any, Callable
 from ..device import Device
 from ..hashing import canonical_hash
@@ -34,7 +35,7 @@ class NominalResult:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "runtime_json", _json_snapshot({"python": platform.python_version(),
-            "python_implementation": platform.python_implementation(), "numpy": np.__version__, "ncmemsim": __version__}))
+            "python_implementation": platform.python_implementation(), "numpy": np.__version__, "ncmemsim": __version__, "charge_convention": _CHARGE_CONVENTION_ID}))
         for field in ("nominal_json", "evaluation_json"):
             value = json.loads(getattr(self, field))
             if type(value) is not dict:

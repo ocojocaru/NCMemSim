@@ -103,7 +103,7 @@ def test_light_increases_simulator_programming():
 
     assert (
         illuminated["qfg_C_m2"]
-        > dark["qfg_C_m2"]
+        < dark["qfg_C_m2"]
     )
     
     
@@ -167,7 +167,7 @@ def test_optical_programming_updates_electrostatic_state():
     fg_state = out["state"].floating_gates[0]
 
     assert fg_state.mean_normalized_occupation > 0.0
-    assert out["qfg_C_m2"] > 0.0
+    assert out["qfg_C_m2"] < 0.0
 
     assert fg_state.local_field_V_m is not None
     assert fg_state.local_potential_V is not None

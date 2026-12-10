@@ -14,6 +14,7 @@ from .multilevel_contracts import (
 )
 from .thermal_reporting import _restore_state, _state_payload
 from .spectral_reporting import _charge
+from .constants import _require_charge_convention
 from .ensemble.execution import _runtime
 
 __all__ = ["ElectricalSequenceResult", "run_electrical_sequence"]
@@ -122,6 +123,7 @@ def _projection(raw):
     experiment = _Experiment.from_dict(raw["experiment"])
     if raw["experiment_hash"] != experiment.contract_hash:
         raise ValueError("electrical sequence source hash mismatch")
+    _require_charge_convention(raw["runtime"])
     _keys(raw["runtime"], tuple(_runtime()))
     for value in raw["runtime"].values():
         _text(value, "runtime version")

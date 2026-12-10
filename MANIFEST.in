@@ -104,3 +104,8 @@ include tests/test_phase_u7_preparation.py
 include scripts/validate_v1_12_release_identity.py
 include tests/test_phase_u7_final_identity.py
 graft tests/fixtures/releases/v1_11_0
+
+include scripts/validate_historical_charge_baseline.py
+include scripts/validate_signed_charge_convention.py
+include scripts/validate_signed_charge_distribution.py
+include tests/test_signed_electron_charge.py

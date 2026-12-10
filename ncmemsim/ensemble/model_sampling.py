@@ -3,6 +3,7 @@
 
 """Phase L sampling envelopes using the unchanged Phase K draw kernels."""
 from __future__ import annotations
+from ..constants import _require_charge_convention
 
 from dataclasses import dataclass, field
 import json
@@ -106,6 +107,7 @@ class ModelSampleManifest:
         object.__setattr__(self, "samples", tuple(self.samples))
         object.__setattr__(self, "runtime", tuple(tuple(item) for item in self.runtime))
         runtime = dict(self.runtime)
+        _require_charge_convention(runtime)
         if (len(runtime) != len(self.runtime) or set(runtime) != set(_runtime())
                 or any(type(v) is not str or not v for v in runtime.values())):
             raise ValueError("invalid MODEL manifest runtime")

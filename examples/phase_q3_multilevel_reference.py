@@ -28,9 +28,9 @@ def build_plan(internal_dt_s=1e-9):
     readout = DarkReadoutPolicy("common-dark-0V", 0., evidence)
     initial = DeviceState.empty_for_device(device)
     levels = []
-    # Positive programming adds electron occupation and makes signed delta-VFB
-    # more negative in this context. Longer preparation is therefore declared first.
-    for label, duration in (("L0", 1e-6), ("L1", 5e-7), ("L2", 1e-7)):
+    # Negative electron charge shifts VFB positively. Declare the shorter
+    # preparation first so the physical readout order is increasing.
+    for label, duration in (("L0", 1e-7), ("L1", 5e-7), ("L2", 1e-6)):
         seq = ElectricalPulseSequence(label + " preparation", (
             ElectricalPulseStep("write", "program", 6., duration, internal_dt_s),
         ), readout, evidence)

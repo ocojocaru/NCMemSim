@@ -3,6 +3,7 @@
 
 """Serial propagation of exact sample manifests through isolated candidates."""
 from __future__ import annotations
+from ..constants import _require_charge_convention
 from copy import deepcopy
 from dataclasses import dataclass
 import json
@@ -11,6 +12,7 @@ import re
 from typing import Any, Callable
 import numpy as np
 from .._version import __version__
+from ..constants import _CHARGE_CONVENTION_ID
 from ..device import Device
 from ..hashing import canonical_hash
 from .binding import apply_device_bindings
@@ -153,7 +155,8 @@ class PropagationResult:
         if set(study) != {"schema_version", "manifest_hash", "nominal", "evaluation", "execution", "ordering", "runtime"}:
             raise ValueError("study fields mismatch")
         runtime = study["runtime"]
-        if type(runtime) is not dict or set(runtime) != {"python", "python_implementation", "numpy", "ncmemsim"} or not all(isinstance(v, str) and v for v in runtime.values()):
+        _require_charge_convention(runtime)
+        if type(runtime) is not dict or set(runtime) != {"python", "python_implementation", "numpy", "ncmemsim", "charge_convention"} or not all(isinstance(v, str) and v for v in runtime.values()):
             raise ValueError("study requires runtime provenance")
         nominal = study.get("nominal")
         evaluation = study.get("evaluation")
@@ -251,7 +254,7 @@ def propagate_samples(
         "evaluation": evaluation, "execution": "serial-isolated", "ordering": "manifest-order",
         "runtime": {"python": platform.python_version(),
                     "python_implementation": platform.python_implementation(),
-                    "numpy": np.__version__, "ncmemsim": __version__}})
+                    "numpy": np.__version__, "ncmemsim": __version__, "charge_convention": _CHARGE_CONVENTION_ID}})
     names = tuple(v.name for v in manifest.spec.variations)
     results = []
     for index, values in enumerate(manifest.values):

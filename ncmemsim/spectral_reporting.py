@@ -19,6 +19,7 @@ from .spectral_stack import SpectralStackResult
 from .photo import PhotoTransitionConfig, nanocrystal_number_density_m3
 from .thermal_reporting import _state_payload, _restore_state, _label, _cell
 from .temperature_context import _load
+from .constants import _require_charge_convention
 from .ensemble.execution import _runtime
 
 __all__ = ['SpectralRunEvidence','build_spectral_run_evidence','SpectralReportStudy',
@@ -46,7 +47,7 @@ def _run_summary(raw):
     protocol=SpectralPulseProtocol.from_dict(raw['protocol'])
     efficiency=_number(raw['capture_efficiency'],'capture efficiency')
     _capture(PhotoTransitionConfig(efficiency),protocol.photo_weights)
-    runtime=raw['runtime'];_keys(runtime,('python','python_implementation','numpy','ncmemsim'))
+    runtime=raw['runtime'];_require_charge_convention(runtime);_keys(runtime,('python','python_implementation','numpy','ncmemsim','charge_convention'))
     for value in runtime.values():_label(value)
     device=context.resolution.device;physics=context.resolution.physics
     initial=_restore_state(raw['initial_state'],device)

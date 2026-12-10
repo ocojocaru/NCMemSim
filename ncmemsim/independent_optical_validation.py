@@ -8,7 +8,7 @@ import numpy as np
 from .independent_data import _Archive,_keys,_canonical,_match,_text,_number,_unique,_constant,IndependentStudySplit
 from .independent_optical_fit import OpticalTrainingContext,OpticalTrainingFitResult,predict_optical_training
 from .workflows.evidence import DataOrigin
-from .ensemble.execution import _runtime
+from .independent_optical_fit import _runtime
 
 __all__=['OpticalHoldoutCriteria','OpticalHoldoutPlan','OpticalHoldoutEvaluation',
          'review_optical_holdout_admission','evaluate_optical_holdout']

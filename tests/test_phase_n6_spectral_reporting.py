@@ -21,7 +21,7 @@ def test_complete_sources_states_failures_and_undefined_values(report):
     pulse=report.studies[1].to_dict()
     assert len(pulse['source']['initial_state']['floating_gates'])==1
     assert pulse['summary']['scalar_effective_alpha_m_inv_by_fg']==[None]
-    assert len(pulse['source']['runtime'])==4
+    assert len(pulse['source']['runtime'])==5
     assert SpectralReport.from_json(report.to_json())==report
 
 

@@ -94,8 +94,10 @@ def build_workloads():
         'Independent dark delay probes; no retention lifetime or physical calibration')
     retention = MultilevelRetentionPlan(prepared, (0., 1e-7), 0., 1e-8, evidence)
     add('multilevel-retention', 'retention', 'retention', 'independent_items', 6, {'plan': retention.to_dict()})
-    archive = ROOT / 'tests/fixtures/archives/v1_8_preparation/multilevel_report.json'
-    raw = json.loads(archive.read_text(encoding='utf-8'))
+    # New benchmark input is generated once with the current charge convention.
+    # Published v1.8 artifacts remain immutable and are checked in isolation.
+    from examples.signed_charge_reference import build_reference_report
+    raw = build_reference_report().to_dict()
     for case in ('restore', 'export'):
         add('strict-'+case, case, case, 'static_'+case, len(raw['cases']), {'report': raw})
     return cases

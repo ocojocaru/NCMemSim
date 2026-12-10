@@ -77,8 +77,12 @@ def validate_field_profile(profile, applied_voltage_V: float, atol_V: float = 1e
         issues.append(ValidationIssue("FIELD_NONFINITE", "Field profile contains non-finite values"))
     if z.size < 2 or np.any(np.diff(z) <= 0.0):
         issues.append(ValidationIssue("FIELD_GRID", "Field-profile grid is not strictly increasing"))
-    if v.size and not np.isclose(v[-1] - v[0], applied_voltage_V, rtol=0.0, atol=atol_V):
+    if v.size and not np.isclose(v[0] - v[-1], applied_voltage_V, rtol=0.0, atol=atol_V):
         issues.append(ValidationIssue("POTENTIAL_DROP", "Integrated potential drop does not match applied voltage"))
+    if z.size == v.size == e.size + 1 and np.all(np.diff(z) > 0):
+        integrated = -np.diff(v) / (np.diff(z) * 1e-9)
+        if not np.allclose(e, integrated, rtol=1e-10, atol=1e-3):
+            issues.append(ValidationIssue("FIELD_POTENTIAL_SIGN", "Electric field must equal -dphi/dz"))
     return issues
 
 
@@ -93,6 +97,6 @@ def validate_internal_charge_conservation(before_C_m2: Iterable[float], after_C_
 def validate_simulation(device: Device, state: DeviceState, output: dict | None = None) -> ValidationReport:
     issues = validate_device_physics(device) + validate_probabilities(state)
     if output is not None and output.get("field_profile") is not None:
-        gate_voltage = float(output.get("field_profile").potential_V[-1] - output.get("field_profile").potential_V[0])
+        gate_voltage = output["field_profile"].total_voltage_V
         issues += validate_field_profile(output["field_profile"], gate_voltage)
     return ValidationReport(tuple(issues))

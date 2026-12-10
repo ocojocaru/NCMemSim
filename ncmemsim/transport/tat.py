@@ -212,8 +212,8 @@ def build_tat_barrier_profile(
 ) -> TATBarrierProfile:
     """Build the directed, trap-referenced two-leg barrier profile.
 
-    Positive field points from source to destination and lowers electron
-    potential energy by ``q F s``.  At the trap the barrier relative to the
+    Positive physical field points from source to destination. Since E=-dphi/ds
+    and electron energy is -q*phi, it raises electron energy by ``q F s``.  At the trap the barrier relative to the
     trap level is its positive conduction-band depth.  The same level defines
     both legs, so reversing field and mirroring position swaps the two actions.
     """
@@ -230,9 +230,9 @@ def build_tat_barrier_profile(
         trap_position_m=x,
         electric_field_V_m=field,
         effective_mass_m0=mass,
-        entry_start_barrier_J=depth + ELEMENTARY_CHARGE_C * field * x,
+        entry_start_barrier_J=depth - ELEMENTARY_CHARGE_C * field * x,
         trap_barrier_J=depth,
-        exit_end_barrier_J=depth - ELEMENTARY_CHARGE_C * field * (length - x),
+        exit_end_barrier_J=depth + ELEMENTARY_CHARGE_C * field * (length - x),
     )
 
 

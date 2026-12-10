@@ -25,6 +25,7 @@ from .ensemble.model_contracts import TransportModelContext
 from .ensemble.model_dtco import ModelParetoAnalysis
 from .ensemble.model_execution import apply_model_sample_to_context
 from .ensemble.model_analysis import _metric_spec_from_dict
+from .constants import _require_charge_convention
 from .ensemble.execution import _runtime
 from .photo import PhotoTransitionConfig
 from .retention import RetentionConfig
@@ -132,6 +133,7 @@ class ThermalRunEvidence:
         template,device,model=_request(raw['request']);_workflow(raw['workflow'])
         if type(raw['runtime']) is not dict or not raw['runtime'] or any(type(v) is not str or not v for v in raw['runtime'].values()):
             raise ValueError('explicit source runtime required')
+        _require_charge_convention(raw['runtime'])
         resolution=None;error=None
         try: resolution=resolve_thermal_candidate(template,device,model_context=model)
         except (ValueError,TypeError,OverflowError) as exc: error=exc

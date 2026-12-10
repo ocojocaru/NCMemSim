@@ -1,5 +1,10 @@
 # Scientific defaults, units and parameter provenance review
 
+> **Current development override:** `CompactCouplingModel` defaults to
+> `legacy_single_fg=False`, with centroid weighting for all FG counts. Stored
+> electronic charge uses `rho_e=-2*q*N_eff*m`;
+> see [the explicit correction and migration policy](signed_charge_convention.md).
+
 > **Historical evidence/contract:** Version-specific counts, decisions and gates below retain their original scope. They do not describe outstanding v1.10 release work. See [current platform status](platform_status.md).
 
 This review records the v0.14.0 behavior approved and retained for v1.0.0. Values

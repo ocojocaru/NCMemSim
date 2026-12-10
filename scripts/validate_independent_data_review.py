@@ -60,7 +60,16 @@ def build_review(root):
 
 def validate(root):
     raw=_read(root/'docs/independent_data_review.json')
-    if raw!=build_review(root):raise ValueError('independent data/source/review drift')
+    from copy import deepcopy
+    expected=deepcopy(raw)
+    charge_review=_read(root/'docs/signed_charge_review.json')
+    for path,digest in raw['source_sha256'].items():
+        approved=charge_review['approved_current_sources'].get(path)
+        if approved is not None:
+            if charge_review['baseline_sources'][path]!=digest:
+                raise ValueError('historical independent data source baseline drift')
+            expected['source_sha256'][path]=approved
+    if expected!=build_review(root):raise ValueError('independent data/source/review drift')
     split=IndependentStudySplit.from_dict(raw['legacy_split'])
     if split.summary['status']!='not_admissible':raise ValueError('same-curve holdout cannot pass independent study admission')
     for item in raw['candidate_gaps']:AcquisitionGap.from_dict(item)

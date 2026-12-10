@@ -78,6 +78,7 @@ class FloatingGateState:
 
     @property
     def occupation(self) -> np.ndarray:
+        """Normalized two-electron occupancy m=(P1+2*P2)/2, not electron count."""
         return 0.5 * (self.P1 + 2.0 * self.P2)
 
     @property

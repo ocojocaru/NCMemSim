@@ -17,7 +17,9 @@ class FieldProfile:
     The coordinate starts at the gate-side surface (``z=0``) and increases
     towards the semiconductor. Electric fields are piecewise constant inside
     each dielectric segment. Floating-gate charge is represented by a sheet at
-    the centroid of each FG layer, so the displacement field can jump there.
+    the centroid of each FG layer, so D_right-D_left equals the signed sheet
+    charge. The gate is the potential reference phi(0)=0; the substrate is
+    phi(L)=-applied_voltage. Fields obey E=-dphi/dz.
     """
 
     z_nm: np.ndarray
@@ -30,7 +32,8 @@ class FieldProfile:
 
     @property
     def total_voltage_V(self) -> float:
-        return float(self.potential_V[-1] - self.potential_V[0])
+        """Gate-to-substrate potential drop phi_gate - phi_substrate."""
+        return float(self.potential_V[0] - self.potential_V[-1])
 
     def field_at_nm(self, z_nm: float) -> float:
         z = float(z_nm)
@@ -64,6 +67,9 @@ class FieldSolver1D:
         return q
 
     def solve(self, device, applied_voltage_V: float, qfg_by_fg_C_m2=None) -> FieldProfile:
+        applied_voltage_V = float(applied_voltage_V)
+        if not np.isfinite(applied_voltage_V):
+            raise ValueError("applied_voltage_V must be finite")
         q = self._charge_vector(device, qfg_by_fg_C_m2)
         fgs = device.floating_gates()
         fg_index_by_name = {fg.name: i for i, fg in enumerate(fgs)}
@@ -104,7 +110,7 @@ class FieldSolver1D:
             fields.append(float(field_before))
             names.append(layer_name)
             z_nodes_m.append(z_nodes_m[-1] + thickness_m)
-            potentials.append(potentials[-1] + field_before * thickness_m)
+            potentials.append(potentials[-1] - field_before * thickness_m)
             if sheet_after is not None:
                 local_potentials[sheet_after] = potentials[-1]
                 field_after = (d_gate + cumulative_q + q[sheet_after]) / (EPSILON_0_F_M * eps_r)

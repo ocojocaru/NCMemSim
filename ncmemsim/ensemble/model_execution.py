@@ -3,6 +3,7 @@
 
 """Isolated MODEL realization/execution with separate Phase L archives."""
 from __future__ import annotations
+from ..constants import _require_charge_convention
 
 from copy import deepcopy
 from dataclasses import dataclass, replace
@@ -204,6 +205,7 @@ class ModelExecutionResult:
             raise ValueError("evaluation_id must be nonempty text")
         if type(execution["workflow_context"]) is not dict or not execution["workflow_context"]:
             raise ValueError("explicit workflow context is required")
+        _require_charge_convention(execution["runtime"])
         if type(execution["runtime"]) is not dict or set(execution["runtime"]) != set(_runtime()) or any(
                 type(v) is not str or not v for v in execution["runtime"].values()):
             raise ValueError("invalid execution runtime")

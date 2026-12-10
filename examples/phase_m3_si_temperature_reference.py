@@ -127,7 +127,7 @@ def charge_budget_audit(resolution, steps=REFERENCE_STEPS):
     """Independent discrete reservoir budget, including every occupancy update.
 
     Program uses pre-step Euler flux; uniform retention uses post-step implicit
-    flux with frozen pre-step rates. No closed-system charge conservation is claimed.
+    flux with self-consistent post-step rates. No closed-system charge conservation is claimed.
     """
     steps = _steps(steps)
     sim = resolution.create_simulator()
@@ -143,20 +143,24 @@ def charge_budget_audit(resolution, steps=REFERENCE_STEPS):
     for name, voltage, duration, integrator in (('program',3,PROGRAM_TIME_S,'explicit_euler'),
             ('uniform_retention',0,RETENTION_TIME_S,'backward_euler')):
         dt = duration/steps
-        initial_charge = ELEMENTARY_CHARGE_C*float(np.dot(weights,state.floating_gates[0].occupation))
+        initial_charge = -2*ELEMENTARY_CHARGE_C*float(np.dot(weights,state.floating_gates[0].occupation))
         predicted_increments = []
         mass_errors, minima, unclipped_minima = [], [], []
         for _ in range(steps):
             before = _probabilities(state)
-            q = ELEMENTARY_CHARGE_C*float(np.dot(weights,state.floating_gates[0].occupation))
+            q = -2*ELEMENTARY_CHARGE_C*float(np.dot(weights,state.floating_gates[0].occupation))
             electro = physics.electrostatics.evaluate(device,voltage,q,sim.config.qfix_C_m2,sim.config.qit_C_m2)
             rates = physics.occupancy.rates(fg,x,electro.veff_V,base,device.temperature_K)
             out = sim.relax_voltage(state,voltage,dwell_time_s=dt,internal_dt_s=dt,occupancy_integrator=integrator)
             state = out['state']; after = _probabilities(state)
+            if integrator == 'backward_euler':
+                # The nonlinear implicit step closes rates at the final charge.
+                electro = physics.electrostatics.evaluate(device,voltage,out['qfg_C_m2'],sim.config.qfix_C_m2,sim.config.qit_C_m2)
+                rates = physics.occupancy.rates(fg,x,electro.veff_V,base,device.temperature_K)
             p = before if integrator=='explicit_euler' else after
             net_electron_rate = rates.r01*p[:,0] + rates.r12*p[:,1] - rates.r21*p[:,2] - rates.r10*p[:,1]
-            # Existing compact charge uses occupation=0.5*(P1+2*P2).
-            predicted_increments.append(0.5*ELEMENTARY_CHARGE_C*dt*float(np.dot(weights,net_electron_rate)))
+            # Each arriving electron contributes physical charge -q.
+            predicted_increments.append(-ELEMENTARY_CHARGE_C*dt*float(np.dot(weights,net_electron_rate)))
             mass_errors.append(float(np.max(np.abs(after.sum(axis=1)-1))))
             minima.append(float(np.min(after)))
             if integrator=='explicit_euler':
@@ -164,7 +168,7 @@ def charge_budget_audit(resolution, steps=REFERENCE_STEPS):
                     rates.r01*before[:,0]-(rates.r10+rates.r12)*before[:,1]+rates.r21*before[:,2],
                     rates.r12*before[:,1]-rates.r21*before[:,2]),axis=1)
                 unclipped_minima.append(float(np.min(before+dt*derivative)))
-        final_charge = ELEMENTARY_CHARGE_C*float(np.dot(weights,state.floating_gates[0].occupation))
+        final_charge = -2*ELEMENTARY_CHARGE_C*float(np.dot(weights,state.floating_gates[0].occupation))
         integrated = math.fsum(predicted_increments)
         residual = final_charge-initial_charge-integrated
         scale = max(abs(initial_charge),abs(final_charge),abs(integrated),np.finfo(float).tiny)
@@ -217,7 +221,7 @@ def run_reference():
     result={'schema_version':'m3-si-temperature-reference-v1','scope':SCOPE,'software_version':__version__,
         'runtime':{'python':platform.python_version(),'numpy':np.__version__},
         'case_counts':{'attempted':len(cases),'completed':len(cases),'failed':0},
-        'charge_convention':'Legacy normalized occupancy: QFG=q*sum(n_eff*dx*0.5*(P1+2P2)); reservoir flux uses the same half factor.',
+        'charge_convention':'signed-electrons-v1: m=0.5*(P1+2P2); QFG=-2q*sum(n_eff*dx*m); reservoir electron flux carries -q.',
         'temperatures_K':list(TEMPERATURES_K),'reference_steps':REFERENCE_STEPS,
         'parameter_status':{'operating_domain':'assumed','geometry_barriers_kinetics':'assumed',
             'thermal_coefficients':'literature_fitted','anchored_values':'derived'},
