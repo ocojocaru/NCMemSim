@@ -236,3 +236,35 @@ def test_electrical_candidate_does_not_mutate_device_definition():
     result = reference.evaluate_electrical_candidate(device)
     assert device.to_dict() == before
     assert math.isfinite(result["total_flux_abs_m2_s"])
+
+
+@pytest.mark.parametrize('density_rounding', ['nearest', 'lower', 'upper'])
+def test_retention_conservation_against_high_precision_particle_count(monkeypatch, density_rounding):
+    # At ~2.4e16 electrons/m2, a binary64 ULP is four electrons/m2.
+    # Decimal evaluates the stored probabilities independently of both the
+    # production charge/count conversion and the reference's float reduction.
+    from decimal import Decimal, localcontext
+    from ncmemsim import Simulator, RetentionConfig
+    device, physics, initial, *_ = reference.build_context()
+    if density_rounding != 'nearest':
+        # Exercise one-ULP differences in density evaluation across hosts.
+        density_profile = physics.occupancy.density_profile
+        direction = -np.inf if density_rounding == 'lower' else np.inf
+        monkeypatch.setattr(physics.occupancy, 'density_profile',
+            lambda fg, grid: np.nextafter(density_profile(fg, grid), direction))
+    result = Simulator(device, physics).simulate_retention(initial, RetentionConfig(
+        gate_voltage_V=0.0, total_time_s=4e-10, initial_dt_s=1e-10,
+        maximum_dt_s=1e-10, growth_factor=2.0, output_points=5,
+        stop_at_quasi_equilibrium=False))
+    def count(state):
+        D = Decimal.from_float
+        total = Decimal(0)
+        for fg, local in zip(device.floating_gates(), state.floating_gates, strict=True):
+            grid, dx = physics.occupancy.grid(fg)
+            density = physics.occupancy.density_profile(fg, grid)
+            for n, p1, p2 in zip(density, local.P1, local.P2, strict=True):
+                total += D(float(n)) * (D(float(p1)) + 2*D(float(p2))) * D(float(dx))
+        return total
+    with localcontext() as context:
+        context.prec = 70
+        assert abs(count(result.final_state) - count(initial)) <= Decimal(8)

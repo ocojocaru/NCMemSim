@@ -63,6 +63,11 @@ Electron population per area is the density-weighted integral
 `integral(N_eff*(P1+2P2)*dx) = -Qe/q`. An unweighted average of m is insufficient
 for nonuniform NC density or occupation. Direct, TAT and profile-attached
 transport use the same count and density-weighted occupancy updates.
+Electron counts are evaluated directly, without a charge/count round trip.
+Compensated sums are used for site counts and density-weighted population means
+to avoid host-dependent loss of a few electrons per square metre in large
+populations. The J5 absolute conservation threshold remains unchanged and is
+checked independently from stored probabilities with 70-digit decimal arithmetic.
 Closed inter-FG exchange preserves total signed charge. Electron number flux
 and conventional electrical current have opposite signs: `J_charge=-q*J_number`.
 

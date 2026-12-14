@@ -47,7 +47,7 @@ class TransportEngine:
     def _sheet_site_density(occupancy_engine, fg) -> float:
         x_m, dx_m = occupancy_engine.grid(fg)
         density = occupancy_engine.density_profile(fg, x_m)
-        return float(np.sum(density) * dx_m)
+        return math.fsum(float(value) for value in density) * dx_m
 
     @staticmethod
     def _set_mean_occupation(state, target_m: float, weights=None):
@@ -56,11 +56,15 @@ class TransportEngine:
         weights = np.ones_like(state.P0) if weights is None else np.asarray(weights, dtype=float)
         if weights.shape != state.P0.shape or np.any(~np.isfinite(weights)) or np.any(weights < 0):
             raise ValueError("site weights must be finite, nonnegative and match the state")
-        total_weight = float(np.sum(weights))
+        total_weight = math.fsum(float(value) for value in weights)
         if total_weight == 0.0:
             return state.copy()
-        weights = weights / total_weight
-        mean = lambda values: float(np.dot(weights, values))
+        # Compensate positive reductions and normalize once, rather than
+        # normalizing each weight and then applying a BLAS-dependent dot.
+        mean = lambda values: math.fsum(
+            float(weight) * float(value)
+            for weight, value in zip(weights, values, strict=True)
+        ) / total_weight
         current = mean(state.occupation)
         delta_e = 2.0 * (target - current)  # electrons per NC
         p0, p1, p2 = state.P0.copy(), state.P1.copy(), state.P2.copy()
@@ -111,10 +115,14 @@ class TransportEngine:
     @staticmethod
     def _electron_sheet_density(occupancy_engine, fg, state) -> float:
         """Physical electron count per area, weighted with the actual NC density."""
-        from ..constants import ELEMENTARY_CHARGE_C
         x, dx = occupancy_engine.grid(fg)
-        rho = occupancy_engine.charge_density_C_m3(state, occupancy_engine.density_profile(fg, x))
-        return -occupancy_engine.total_charge_C_m2(rho, dx) / ELEMENTARY_CHARGE_C
+        density = occupancy_engine.density_profile(fg, x)
+        # Count electrons directly: converting a large population to charge
+        # and back needlessly introduces two additional rounded operations.
+        return math.fsum(
+            float(number_density) * (float(p1) + 2.0 * float(p2))
+            for number_density, p1, p2 in zip(density, state.P1, state.P2, strict=True)
+        ) * dx
 
     @staticmethod
     def _density_weights(occupancy_engine, fg):

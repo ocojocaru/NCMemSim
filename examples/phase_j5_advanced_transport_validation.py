@@ -135,16 +135,17 @@ def build_context(device=None):
 
 
 def _total_sheet_electrons(device, physics, state) -> float:
-    total = 0.0
+    contributions = []
     for floating_gate, floating_state in zip(
-        device.floating_gates(), state.floating_gates
+        device.floating_gates(), state.floating_gates, strict=True
     ):
         grid, dx = physics.occupancy.grid(floating_gate)
-        sites = float(
-            np.sum(physics.occupancy.density_profile(floating_gate, grid)) * dx
+        density = physics.occupancy.density_profile(floating_gate, grid)
+        contributions.extend(
+            float(n) * (float(p1) + 2.0 * float(p2)) * dx
+            for n, p1, p2 in zip(density, floating_state.P1, floating_state.P2, strict=True)
         )
-        total += 2.0 * floating_state.mean_normalized_occupation * sites
-    return total
+    return math.fsum(contributions)
 
 
 def evaluate_electrical_candidate(device, *, gate_voltage_V: float = 4.0) -> dict:

@@ -4,6 +4,9 @@ All notable changes to NCMemSim are documented in this file.
 
 ## Unreleased
 
+- Reduce transport population roundoff with direct density-weighted electron
+  counts and compensated reductions; keep the existing J5 conservation bound.
+
 - Correct physical electron charge to `rho=-2*q*N_eff*m` while retaining normalized m.
 - Enforce `E=-dphi/dz`, external field boundaries without charge double counting,
   default centroid weighting for all FG counts, and physical TAT energy slopes.
